@@ -171,3 +171,5 @@ DealLens is architected so new e-commerce platforms can be added with zero chang
 - [Bright Data Integration & Self-Healing](docs/bright-data-integration.md)
 - [API Design & Contracts](docs/api-design.md)
 - [Trust Score Methodology](docs/trust-score-methodology.md)
+#   S c r a p e _ i t  
+ 
