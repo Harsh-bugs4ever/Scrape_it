@@ -1,0 +1,30 @@
+{
+  "name": "deallens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered product intelligence platform — Price Comparison & Seller Authenticity Analysis",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:orchestrator\" \"npm run dev:price\" \"npm run dev:auth\"",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:orchestrator": "npm run dev -w services/agent-orchestrator-service",
+    "dev:price": "npm run dev -w services/price-comparison-service",
+    "dev:auth": "npm run dev -w services/authenticity-service",
+    "build": "npm run build -w packages/shared-types && npm run build -w packages/shared-utils",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\""
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "concurrently": "^8.2.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.0",
+    "typescript": "^5.4.0"
+  }
+}

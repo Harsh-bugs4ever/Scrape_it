@@ -1,0 +1,64 @@
+.landing { padding-bottom: 80px; }
+
+/* Hero */
+.hero { text-align: center; padding: 80px 0 60px; }
+.hero-badge { margin-bottom: 24px; }
+.hero-title { margin-bottom: 20px; }
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-accent) 0%, #a78bfa 50%, var(--color-success) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-subtitle {
+  font-size: 1.125rem;
+  color: var(--color-text-secondary);
+  max-width: 560px;
+  margin: 0 auto 36px;
+  line-height: 1.7;
+}
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-lg { padding: 16px 32px; font-size: 1rem; }
+.btn-arrow { margin-left: 4px; transition: transform var(--transition-fast); }
+.btn:hover .btn-arrow { transform: translateX(3px); }
+
+/* Features */
+.features { padding: 40px 0 60px; }
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+.feature-card { display: flex; flex-direction: column; gap: 12px; }
+.feature-icon {
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 1.25rem; font-weight: 700;
+}
+.price-icon { background: var(--color-accent-glow); color: var(--color-accent); }
+.trust-icon { background: var(--color-success-bg); color: var(--color-success); }
+.agent-icon { background: rgba(167, 139, 250, 0.12); color: #a78bfa; }
+.feature-list {
+  list-style: none; margin-top: 8px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.feature-list li {
+  font-size: 0.8125rem; color: var(--color-text-secondary);
+  padding-left: 16px; position: relative;
+}
+.feature-list li::before {
+  content: '→'; position: absolute; left: 0;
+  color: var(--color-accent); font-size: 0.75rem;
+}
+
+/* Architecture */
+.arch-section { padding: 40px 0; }
+.arch-cards { display: flex; flex-direction: column; gap: 12px; }
+.arch-card { padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; }
+.arch-port { color: var(--color-accent); }
+
+@media (max-width: 768px) {
+  .hero { padding: 48px 0 40px; }
+  .features-grid { grid-template-columns: 1fr; }
+}
