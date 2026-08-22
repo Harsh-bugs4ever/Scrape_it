@@ -1,11 +1,56 @@
-.activity-page { padding: 48px 0 80px; }
-.activity-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
-.activity-header h1 { margin-bottom: 4px; }
-.empty-state { text-align: center; padding: 60px 24px; }
-.empty-icon { font-size: 3rem; margin-bottom: 16px; }
-.scraper-list { display: flex; flex-direction: column; gap: 12px; }
-.scraper-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.scraper-status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.scraper-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.scraper-detail { display: flex; flex-direction: column; gap: 2px; }
-.scraper-errors { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; }
+.scraper-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card.scraper-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.scraper-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.scraper-card__head .badge { margin-left: auto; }
+
+.scraper-card__dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.scraper-card__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.scraper-card__errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  border: 1px solid rgba(240, 167, 66, 0.2);
+}
+.scraper-card__errors ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.scraper-card__errors li {
+  font-size: 0.8125rem;
+  color: var(--warning);
+}
+
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

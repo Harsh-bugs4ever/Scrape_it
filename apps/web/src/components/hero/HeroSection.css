@@ -5,11 +5,11 @@
   min-height: 100vh;
   width: 100%;
   padding: 6px;
-  background: #000;
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: -72px; /* Pull up behind header */
+  margin-top: calc(var(--header-height) * -1); /* Pull up behind header */
 }
 
 @media (min-width: 640px) { .scrape-hero { padding: 16px; } }
@@ -21,7 +21,7 @@
   height: 95vh;
   width: 100%;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
 }
@@ -50,7 +50,7 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    #0b0f19 0%,
+    var(--bg) 0%,
     rgba(11, 15, 25, 0.80) 40%,
     rgba(11, 15, 25, 0.75) 65%,
     rgba(11, 15, 25, 0.80) 100%
@@ -113,7 +113,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(0, 207, 255, 0.25);
   background: rgba(8, 51, 68, 0.40);
   padding: 5px 14px;
@@ -136,7 +136,7 @@
   letter-spacing: -0.04em;
   line-height: 0.9;
   font-size: 15vw;
-  background: linear-gradient(135deg, rgb(0, 207, 255) 0%, #6366f1 55%, #a78bfa 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 55%, var(--secondary-hover) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -173,7 +173,7 @@
 /* Description */
 .scrape-hero__desc {
   font-size: 1.0625rem;
-  color: #e2e8f0;
+  color: var(--text-primary);
   font-weight: 450;
   line-height: 1.68;
   letter-spacing: -0.01em;
@@ -208,14 +208,14 @@
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   border: none;
-  background: rgb(0, 207, 255);
+  background: var(--primary);
   padding: 10px 10px 10px 24px;
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #000;
+  color: var(--text-inverse);
   cursor: pointer;
   transition: all 0.25s ease;
   position: relative;
@@ -225,7 +225,7 @@
 @media (min-width: 640px) { .scrape-hero__cta { font-size: 1rem; } }
 
 .scrape-hero__cta:hover {
-  background: rgb(50, 220, 255);
+  background: var(--primary-hover);
   transform: translateY(-1px);
   box-shadow: 0 0 24px rgba(0, 207, 255, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
 }
@@ -258,8 +258,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #000;
-  color: rgb(0, 207, 255);
+  background: var(--bg);
+  color: var(--primary);
   transition: transform 0.25s ease;
 }
 
@@ -272,7 +272,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 8px 18px;

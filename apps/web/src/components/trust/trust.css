@@ -1,0 +1,95 @@
+/* ── Trust score — hero of the analysis page ─────────────── */
+.card.score-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.card.score-hero::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 380px;
+  height: 380px;
+  transform: translate(-35%, -50%);
+  pointer-events: none;
+  background: radial-gradient(circle, var(--score-glow) 0%, transparent 66%);
+}
+
+.score-ring {
+  position: relative;
+  width: 172px;
+  height: 172px;
+  flex: 0 0 auto;
+}
+.score-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.score-ring__readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.score-ring__value {
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--score-tone);
+}
+.score-ring__max { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+
+.score-hero__body { position: relative; display: flex; flex-direction: column; gap: var(--space-3); }
+.score-hero__verdict { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; }
+.score-hero__desc { color: var(--text-secondary); font-size: 0.9375rem; max-width: 52ch; }
+
+@media (max-width: 720px) {
+  .score-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-6);
+    padding: var(--space-6);
+  }
+  .score-hero__body { align-items: center; }
+}
+
+/* ── Signal lists ────────────────────────────────────────── */
+.signals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+.signal-card { display: flex; flex-direction: column; gap: var(--space-4); }
+.signal-card__head { display: flex; align-items: center; gap: var(--space-2); }
+.signal-card__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
+.signal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.signal-item__icon { flex: 0 0 auto; margin-top: 3px; color: var(--signal-tone); }
+
+/* ── Breakdown ───────────────────────────────────────────── */
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+}
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}

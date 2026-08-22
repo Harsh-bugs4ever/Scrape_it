@@ -5,7 +5,14 @@ import { config } from '../../config';
 
 const logger = createLogger('sentiment-analyzer');
 
-const openai = new OpenAI({ apiKey: config.openai.apiKey });
+/**
+ * Groq serves an OpenAI-compatible chat completions API, so the OpenAI SDK
+ * is reused as a transport with the base URL pointed at Groq.
+ */
+const groq = new OpenAI({
+  apiKey: config.llm.apiKey,
+  baseURL: config.llm.baseUrl,
+});
 
 interface SentimentClassification {
   sentiment: 'positive' | 'negative' | 'neutral';
@@ -70,8 +77,8 @@ async function classifyBatch(reviews: string[]): Promise<SentimentClassification
   try {
     const reviewList = reviews.map((r, i) => `${i}: "${r.substring(0, 500)}"`).join('\n');
 
-    const response = await openai.chat.completions.create({
-      model: config.openai.model,
+    const response = await groq.chat.completions.create({
+      model: config.llm.model,
       temperature: 0,
       response_format: { type: 'json_object' },
       messages: [

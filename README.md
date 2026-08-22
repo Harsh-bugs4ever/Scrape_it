@@ -29,9 +29,9 @@ DealLens is a modern, microservice-based e-commerce intelligence system designed
 | Service | Responsibility | Port | Key Technologies |
 | :--- | :--- | :---: | :--- |
 | **Frontend Web App** | Modern interactive UI with smooth scrolling | `5173` | React 18, Vite, TypeScript, Lenis, Framer Motion |
-| **Agent Orchestrator** | AI intent parsing & workflow coordination | `3001` | Express, Node.js, OpenAI API |
+| **Agent Orchestrator** | AI intent parsing & workflow coordination | `3001` | Express, Node.js, Groq API |
 | **Price Comparison** | Multi-platform scraping & product matching | `3002` | Express, Mongoose, Bright Data API, Zod |
-| **Authenticity Service** | Review sentiment & repetition trust scoring | `3003` | Express, Mongoose, Jaccard NLP, OpenAI |
+| **Authenticity Service** | Review sentiment & repetition trust scoring | `3003` | Express, Mongoose, Jaccard NLP, Groq |
 
 ---
 
@@ -161,7 +161,7 @@ deallens/
 ### 1. Prerequisites
 - **Node.js** (v18+ or v20+)
 - **MongoDB** (Local instance on `localhost:27017` or a MongoDB Atlas URI)
-- **OpenAI API Key**
+- **Groq API Key** (from [console.groq.com](https://console.groq.com))
 - **Bright Data Account & API Token**
 
 ### 2. Configure Environment
@@ -173,7 +173,8 @@ cp .env.example .env
 Open `.env` and fill in your keys:
 ```env
 MONGODB_URI=mongodb://localhost:27017/deallens
-OPENAI_API_KEY=sk-your_openai_api_key
+GROQ_API_KEY=gsk_your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
 BRIGHT_DATA_API_TOKEN=your_bright_data_api_token
 
 # Platform Collector IDs (From Bright Data Scraper Studio)

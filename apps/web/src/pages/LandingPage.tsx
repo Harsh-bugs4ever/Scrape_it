@@ -12,21 +12,12 @@ import {
   Lock,
   ArrowRight,
   Zap,
-  Activity,
   Layers
 } from 'lucide-react';
 import HeroSection from '../components/hero/HeroSection';
 import { OrbitalIcon } from '../components/ui/OrbitalIcon';
+import { fadeUp, stagger } from '../components/ui/kit';
 import './LandingPage.css';
-
-const stagger = {
-  animate: { transition: { staggerChildren: 0.12 } },
-};
-
-const fadeUp = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
-};
 
 export default function LandingPage() {
   const navigate = useNavigate();

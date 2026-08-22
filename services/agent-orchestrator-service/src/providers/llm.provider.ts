@@ -4,7 +4,14 @@ import { createLogger } from '@deallens/shared-utils';
 
 const logger = createLogger('llm-provider');
 
-const openai = new OpenAI({ apiKey: config.openai.apiKey });
+/**
+ * Groq serves an OpenAI-compatible chat completions API, so the OpenAI SDK
+ * is reused as a transport with the base URL pointed at Groq.
+ */
+const groq = new OpenAI({
+  apiKey: config.llm.apiKey,
+  baseURL: config.llm.baseUrl,
+});
 
 export interface LLMResponse {
   content: string;
@@ -20,8 +27,8 @@ export async function callLLM(
   jsonMode: boolean = false,
 ): Promise<LLMResponse> {
   try {
-    const response = await openai.chat.completions.create({
-      model: config.openai.model,
+    const response = await groq.chat.completions.create({
+      model: config.llm.model,
       temperature: 0,
       ...(jsonMode ? { response_format: { type: 'json_object' as const } } : {}),
       messages: [
@@ -40,7 +47,7 @@ export async function callLLM(
 
     return { content, usage };
   } catch (error) {
-    logger.error('LLM call failed', { error });
+    logger.error('LLM call failed', { error, provider: 'groq', model: config.llm.model });
     throw error;
   }
 }

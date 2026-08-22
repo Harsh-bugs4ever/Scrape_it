@@ -1,112 +1,130 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
-import { analyzeSeller, analyzeProduct } from '../services/api';
-import './TrustPage.css';
+import { ShieldCheck } from 'lucide-react';
+import { analyzeProduct, analyzeSeller } from '../services/api';
+import {
+  AgentPipeline,
+  Chips,
+  ErrorState,
+  fadeUp,
+  PageHeader,
+  PageShell,
+  SearchField,
+  Segmented,
+} from '../components/ui/kit';
 
-const fadeUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-};
+type Mode = 'seller' | 'product';
+
+const PIPELINE_STEPS = [
+  'Locating the listing',
+  'Collecting customer reviews',
+  'Classifying review sentiment',
+  'Detecting repetitive review patterns',
+  'Weighing trust signals',
+  'Calculating the trust score',
+];
+
+const SELLER_EXAMPLES = ['Appario Retail', 'RetailNet', 'Cloudtail India'];
 
 export default function TrustPage() {
-  const [mode, setMode] = useState<'seller' | 'product'>('seller');
-  const [sellerName, setSellerName] = useState('');
-  const [productUrl, setProductUrl] = useState('');
+  const [mode, setMode] = useState<Mode>('seller');
+  const [value, setValue] = useState('');
   const navigate = useNavigate();
 
-  const sellerMutation = useMutation({
-    mutationFn: (name: string) => analyzeSeller(name),
+  const mutation = useMutation({
+    mutationFn: (input: string) =>
+      mode === 'seller' ? analyzeSeller(input) : analyzeProduct(input),
     onSuccess: (data) => navigate(`/trust/${data.analysisId}`, { state: { result: data } }),
   });
 
-  const productMutation = useMutation({
-    mutationFn: (url: string) => analyzeProduct(url),
-    onSuccess: (data) => navigate(`/trust/${data.analysisId}`, { state: { result: data } }),
-  });
+  const run = (input: string) => {
+    const trimmed = input.trim();
+    if (trimmed) mutation.mutate(trimmed);
+  };
 
-  const isLoading = sellerMutation.isPending || productMutation.isPending;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (mode === 'seller' && sellerName.trim()) {
-      sellerMutation.mutate(sellerName.trim());
-    } else if (mode === 'product' && productUrl.trim()) {
-      productMutation.mutate(productUrl.trim());
-    }
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setValue('');
+    mutation.reset();
   };
 
   return (
-    <motion.div className="trust-page" initial="initial" animate="animate">
-      <div className="container container-narrow">
-        <motion.div className="trust-header" variants={fadeUp}>
-          <h1 className="heading-2">Trust Analysis</h1>
-          <p className="text-muted">
-            Analyze seller or product trustworthiness with evidence-based review analysis.
-          </p>
+    <PageShell narrow tone="secondary">
+      <div className="stack-8">
+        <PageHeader
+          tone="secondary"
+          eyebrow="Trust analysis"
+          eyebrowIcon={<ShieldCheck size={12} strokeWidth={2.6} />}
+          title="Know who you are buying from"
+          subtitle="Evidence-based authenticity analysis: review sentiment, repetition patterns and a transparent 0–100 trust score with the reasoning behind it."
+        />
+
+        <motion.div className="stack-6" variants={fadeUp}>
+          <Segmented<Mode>
+            ariaLabel="Analysis target"
+            value={mode}
+            onChange={switchMode}
+            options={[
+              { value: 'seller', label: 'Seller name' },
+              { value: 'product', label: 'Product URL' },
+            ]}
+          />
+
+          <SearchField
+            key={mode}
+            label={mode === 'seller' ? 'Which seller should we check?' : 'Which listing should we check?'}
+            placeholder={
+              mode === 'seller'
+                ? 'e.g. Appario Retail'
+                : 'Paste an Amazon, Flipkart or Myntra product URL'
+            }
+            value={value}
+            onChange={setValue}
+            onSubmit={() => run(value)}
+            loading={mutation.isPending}
+            disabled={!value.trim()}
+            submitLabel="Analyze"
+            loadingLabel="Analyzing…"
+            autoFocus
+          />
         </motion.div>
 
-        <motion.div className="mode-toggle" variants={fadeUp}>
-          <button
-            className={`mode-btn ${mode === 'seller' ? 'active' : ''}`}
-            onClick={() => setMode('seller')}
-          >
-            Search Seller
-          </button>
-          <button
-            className={`mode-btn ${mode === 'product' ? 'active' : ''}`}
-            onClick={() => setMode('product')}
-          >
-            Analyze Product URL
-          </button>
-        </motion.div>
-
-        <motion.form className="trust-form" onSubmit={handleSubmit} variants={fadeUp}>
-          {mode === 'seller' ? (
-            <input
-              type="text"
-              className="input"
-              placeholder="Enter seller name (e.g., RetailNet, Appario Retail)"
-              value={sellerName}
-              onChange={(e) => setSellerName(e.target.value)}
-              disabled={isLoading}
-              autoFocus
-            />
-          ) : (
-            <input
-              type="text"
-              className="input"
-              placeholder="Enter product listing URL from Amazon, Flipkart, or Myntra"
-              value={productUrl}
-              onChange={(e) => setProductUrl(e.target.value)}
-              disabled={isLoading}
-              autoFocus
-            />
+        <AnimatePresence mode="wait">
+          {mutation.isPending && (
+            <motion.div key="pipeline" variants={fadeUp} initial="initial" animate="animate" exit="exit">
+              <AgentPipeline title="Building the trust profile" steps={PIPELINE_STEPS} />
+            </motion.div>
           )}
-          <button type="submit" className="btn btn-primary" disabled={isLoading} style={{ width: '100%', marginTop: '12px' }}>
-            {isLoading ? 'Analyzing...' : 'Analyze Trust'}
-          </button>
-        </motion.form>
 
-        {isLoading && (
-          <motion.div className="loading-card card" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ textAlign: 'center', marginTop: '24px' }}>
-            <div className="loading-spinner" />
-            <h3 className="heading-4">Analyzing Trust Signals...</h3>
-            <p className="text-muted text-sm">Collecting reviews → Sentiment analysis → Repetition detection → Score calculation</p>
-          </motion.div>
-        )}
+          {mutation.isError && (
+            <motion.div key="error" initial="initial" animate="animate" exit="exit">
+              <ErrorState
+                title="Analysis failed"
+                description={
+                  (mutation.error as Error)?.message ||
+                  'The authenticity service did not respond. Check that it is running, then try again.'
+                }
+                onRetry={() => mutation.reset()}
+              />
+            </motion.div>
+          )}
 
-        {(sellerMutation.isError || productMutation.isError) && (
-          <div className="card" style={{ textAlign: 'center', marginTop: '24px' }}>
-            <h3 className="heading-4" style={{ color: 'var(--color-danger)' }}>Analysis Failed</h3>
-            <p className="text-muted text-sm" style={{ margin: '8px 0 16px' }}>Please try again.</p>
-            <button className="btn btn-secondary" onClick={() => { sellerMutation.reset(); productMutation.reset(); }}>
-              Retry
-            </button>
-          </div>
-        )}
+          {mode === 'seller' && !mutation.isPending && !mutation.isError && (
+            <motion.div key="examples" variants={fadeUp} initial="initial" animate="animate" exit="exit">
+              <Chips
+                label="Popular sellers"
+                items={SELLER_EXAMPLES}
+                onPick={(s) => {
+                  setValue(s);
+                  run(s);
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-    </motion.div>
+    </PageShell>
   );
 }

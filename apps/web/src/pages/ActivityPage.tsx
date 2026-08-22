@@ -1,104 +1,128 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
+import { Activity, RefreshCw, Radar } from 'lucide-react';
 import { getScraperHealth } from '../services/api';
+import {
+  EmptyState,
+  ErrorState,
+  fadeUp,
+  PageHeader,
+  PageShell,
+  PlatformMark,
+  Stat,
+  stagger,
+} from '../components/ui/kit';
 import './ActivityPage.css';
 
-const fadeUp = { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 } };
+interface Scraper {
+  platform: string;
+  status: string;
+  collectorId: string;
+  lastRunAt: string;
+  failureCount: number;
+  consecutiveFailures: number;
+  validationErrors: string[];
+}
 
-const statusColors: Record<string, string> = {
-  completed: 'var(--color-success)',
-  running: 'var(--color-accent)',
-  degraded: 'var(--color-warning)',
-  failed: 'var(--color-danger)',
-  retrying: 'var(--color-warning)',
+const STATUS_TONE: Record<string, { badge: string; dot: string }> = {
+  completed: { badge: 'badge-success', dot: 'var(--success)' },
+  running: { badge: 'badge-info', dot: 'var(--primary)' },
+  retrying: { badge: 'badge-warning', dot: 'var(--warning)' },
+  degraded: { badge: 'badge-warning', dot: 'var(--warning)' },
+  failed: { badge: 'badge-danger', dot: 'var(--danger)' },
 };
 
 export default function ActivityPage() {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['scraper-health'],
     queryFn: getScraperHealth,
     refetchInterval: 30000,
   });
 
-  const scrapers = data?.scrapers || [];
+  const scrapers: Scraper[] = data?.scrapers ?? [];
 
   return (
-    <motion.div className="activity-page" initial="initial" animate="animate">
-      <div className="container container-narrow">
-        <motion.div className="activity-header" variants={fadeUp}>
-          <div>
-            <h1 className="heading-2">Scraper Activity</h1>
-            <p className="text-muted">Monitor Bright Data scraper health across all platforms.</p>
-          </div>
-          <button className="btn btn-secondary" onClick={() => refetch()}>
-            Refresh
-          </button>
-        </motion.div>
+    <PageShell narrow>
+      <div className="stack-8">
+        <PageHeader
+          eyebrow="Live telemetry"
+          eyebrowIcon={<Activity size={12} strokeWidth={2.6} />}
+          title="Scraper activity"
+          subtitle="Health of every Bright Data collector behind the comparison engine, refreshed every 30 seconds."
+          actions={
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => refetch()}>
+              <RefreshCw size={13} className={isFetching ? 'spin' : undefined} />
+              Refresh
+            </button>
+          }
+        />
 
         {isLoading && (
-          <div className="card" style={{ padding: '40px', textAlign: 'center' }}>
-            <div className="loading-spinner" />
-            <p className="text-muted">Loading scraper status...</p>
+          <div className="stack-3" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="card stack-4">
+                <span className="skeleton" style={{ width: 160, height: 18 }} />
+                <span className="skeleton" style={{ width: '100%', height: 44 }} />
+              </div>
+            ))}
           </div>
         )}
 
         {error && (
-          <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
-            <p style={{ color: 'var(--color-danger)', marginBottom: '12px' }}>
-              Could not connect to the Price Comparison Service.
-            </p>
-            <p className="text-muted text-sm">Make sure the service is running on port 3002.</p>
-          </div>
+          <ErrorState
+            title="Telemetry unavailable"
+            description="Could not reach the price comparison service on port 3002. Start the service and refresh to resume monitoring."
+            onRetry={() => refetch()}
+            retryLabel="Retry"
+          />
         )}
 
         {!isLoading && !error && scrapers.length === 0 && (
-          <motion.div className="empty-state card" variants={fadeUp}>
-            <div className="empty-icon">📡</div>
-            <h3 className="heading-4">No scraper activity yet</h3>
-            <p className="text-muted text-sm">
-              Run a price comparison search to start collecting scraper health data.
-            </p>
-          </motion.div>
+          <EmptyState
+            icon={<Radar size={22} />}
+            title="No scraper activity yet"
+            description="Run a price comparison and collector health data will start streaming in here."
+          />
         )}
 
         {scrapers.length > 0 && (
-          <motion.div className="scraper-list" initial="initial" animate="animate">
-            {scrapers.map((scraper: {
-              platform: string; status: string; collectorId: string;
-              lastRunAt: string; failureCount: number; consecutiveFailures: number;
-              validationErrors: string[];
-            }) => (
-              <motion.div key={scraper.platform} className="scraper-card card" variants={fadeUp}>
-                <div className="scraper-header">
-                  <div className="scraper-status-dot" style={{ background: statusColors[scraper.status] || 'var(--color-text-muted)' }} />
-                  <span className="heading-4" style={{ textTransform: 'capitalize' }}>{scraper.platform}</span>
-                  <span className={`badge ${scraper.status === 'completed' ? 'badge-success' : scraper.status === 'failed' ? 'badge-danger' : 'badge-warning'}`} style={{ marginLeft: 'auto' }}>
-                    {scraper.status}
-                  </span>
-                </div>
-                <div className="scraper-details">
-                  <div className="scraper-detail">
-                    <span className="text-xs text-muted">Last Run</span>
-                    <span className="text-sm">{new Date(scraper.lastRunAt).toLocaleString()}</span>
+          <motion.div className="scraper-list" variants={stagger}>
+            {scrapers.map((scraper) => {
+              const tone = STATUS_TONE[scraper.status] ?? { badge: 'badge-neutral', dot: 'var(--text-muted)' };
+              return (
+                <motion.article
+                  key={scraper.platform}
+                  className="card card-interactive scraper-card"
+                  variants={fadeUp}
+                >
+                  <div className="scraper-card__head">
+                    <span className="scraper-card__dot" style={{ background: tone.dot }} aria-hidden />
+                    <PlatformMark platform={scraper.platform} />
+                    <span className={`badge ${tone.badge}`}>{scraper.status}</span>
                   </div>
-                  <div className="scraper-detail">
-                    <span className="text-xs text-muted">Failures</span>
-                    <span className="text-sm">{scraper.failureCount}</span>
+
+                  <div className="scraper-card__stats">
+                    <Stat label="Last run" value={new Date(scraper.lastRunAt).toLocaleTimeString()} />
+                    <Stat label="Total failures" value={scraper.failureCount} />
+                    <Stat label="Consecutive" value={scraper.consecutiveFailures} />
                   </div>
+
                   {scraper.validationErrors?.length > 0 && (
-                    <div className="scraper-errors">
-                      <span className="text-xs text-muted">Validation Errors:</span>
-                      {scraper.validationErrors.map((e: string, i: number) => (
-                        <span key={i} className="text-xs" style={{ color: 'var(--color-warning)' }}>{e}</span>
-                      ))}
+                    <div className="scraper-card__errors">
+                      <span className="caption">Validation errors</span>
+                      <ul>
+                        {scraper.validationErrors.map((message) => (
+                          <li key={message}>{message}</li>
+                        ))}
+                      </ul>
                     </div>
                   )}
-                </div>
-              </motion.div>
-            ))}
+                </motion.article>
+              );
+            })}
           </motion.div>
         )}
       </div>
-    </motion.div>
+    </PageShell>
   );
 }
