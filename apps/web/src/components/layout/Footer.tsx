@@ -5,7 +5,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="container footer-inner">
         <p className="footer-text">
-          <span className="logo-icon-sm">◆</span> DealLens — AI-Powered Product Intelligence
+          <span className="logo-icon-sm">◆</span> ScrapeIT — AI-Powered Price Intelligence
         </p>
         <p className="footer-sub">
           Built for Bright Data "Into the Scrape-Verse" Hackathon

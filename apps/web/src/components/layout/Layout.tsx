@@ -16,7 +16,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <>
       <Header />
-      <main style={{ flex: 1, paddingTop: '80px' }}>{children}</main>
+      <main style={{ flex: 1, paddingTop: '72px' }}>{children}</main>
       <Footer />
     </>
   );

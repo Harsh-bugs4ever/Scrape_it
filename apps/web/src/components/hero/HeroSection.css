@@ -1,0 +1,332 @@
+/* ─── ScrapeIT Hero Section ─── */
+
+.scrape-hero {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  padding: 6px;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -72px; /* Pull up behind header */
+}
+
+@media (min-width: 640px) { .scrape-hero { padding: 16px; } }
+@media (min-width: 768px) { .scrape-hero { padding: 24px; } }
+
+/* ─── Inner card ─── */
+.scrape-hero__card {
+  position: relative;
+  height: 95vh;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 768px) { .scrape-hero__card { border-radius: 2.5rem; } }
+
+/* ─── Background image ─── */
+.scrape-hero__bg-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.scrape-hero__bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.05);
+  filter: brightness(0.45) contrast(1.25) saturate(0.5);
+}
+
+/* ─── Dark overlays ─── */
+.scrape-hero__overlay-gradient {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    #0b0f19 0%,
+    rgba(11, 15, 25, 0.80) 40%,
+    rgba(11, 15, 25, 0.75) 65%,
+    rgba(11, 15, 25, 0.80) 100%
+  );
+}
+
+.scrape-hero__overlay-radial {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at top,
+    rgba(8, 145, 178, 0.15) 0%,
+    transparent 50%,
+    rgba(0, 0, 0, 0.80) 100%
+  );
+}
+
+/* Subtle dot pattern */
+.scrape-hero__dots {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* ─── Content container ─── */
+.scrape-hero__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 24px 40px;
+}
+
+@media (min-width: 640px) { .scrape-hero__content { padding: 80px 40px 48px; } }
+@media (min-width: 768px) { .scrape-hero__content { padding: 80px 56px 48px; } }
+@media (min-width: 1024px) { .scrape-hero__content { padding: 80px 56px 56px; } }
+
+/* ─── Grid layout ─── */
+.scrape-hero__grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+/* ─── Left column — headline ─── */
+.scrape-hero__headline {
+  grid-column: span 12;
+}
+
+@media (min-width: 1024px) { .scrape-hero__headline { grid-column: span 7; } }
+
+/* Badge */
+.scrape-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 100px;
+  border: 1px solid rgba(0, 207, 255, 0.25);
+  background: rgba(8, 51, 68, 0.40);
+  padding: 5px 14px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgba(0, 207, 255, 0.85);
+  backdrop-filter: blur(4px);
+  margin-bottom: 16px;
+}
+
+.scrape-hero__badge-icon {
+  width: 14px;
+  height: 14px;
+  color: rgba(0, 207, 255, 0.9);
+}
+
+/* Title */
+.scrape-hero__title {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  font-size: 15vw;
+  background: linear-gradient(135deg, rgb(0, 207, 255) 0%, #6366f1 55%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@media (min-width: 640px)  { .scrape-hero__title { font-size: 13vw; } }
+@media (min-width: 768px)  { .scrape-hero__title { font-size: 10vw; } }
+@media (min-width: 1024px) { .scrape-hero__title { font-size: 7.5vw; } }
+
+
+
+/* Subtitle line */
+.scrape-hero__subtitle {
+  margin-top: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(0, 207, 255, 0.85);
+}
+
+@media (min-width: 768px) { .scrape-hero__subtitle { font-size: 1rem; } }
+
+/* ─── Right column — info ─── */
+.scrape-hero__info {
+  grid-column: span 12;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (min-width: 1024px) { .scrape-hero__info { grid-column: span 5; } }
+
+/* Description */
+.scrape-hero__desc {
+  font-size: 1.0625rem;
+  color: #e2e8f0;
+  font-weight: 450;
+  line-height: 1.68;
+  letter-spacing: -0.01em;
+  max-width: 520px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+@media (min-width: 768px) { 
+  .scrape-hero__desc { 
+    font-size: 1.15rem; 
+    line-height: 1.72;
+  } 
+}
+
+/* ─── Actions row ─── */
+.scrape-hero__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .scrape-hero__actions {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* ─── Cyan CTA button ─── */
+.scrape-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 100px;
+  border: none;
+  background: rgb(0, 207, 255);
+  padding: 10px 10px 10px 24px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #000;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) { .scrape-hero__cta { font-size: 1rem; } }
+
+.scrape-hero__cta:hover {
+  background: rgb(50, 220, 255);
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px rgba(0, 207, 255, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.scrape-hero__cta:active {
+  transform: translateY(0);
+}
+
+/* Chrome sweep on hover */
+.scrape-hero__cta::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  transition: left 0.5s ease;
+}
+
+.scrape-hero__cta:hover::before {
+  left: 130%;
+}
+
+.scrape-hero__cta-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #000;
+  color: rgb(0, 207, 255);
+  transition: transform 0.25s ease;
+}
+
+.scrape-hero__cta:hover .scrape-hero__cta-icon {
+  transform: scale(1.1);
+}
+
+/* ─── Platform logos pill ─── */
+.scrape-hero__platforms {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px 18px;
+  backdrop-filter: blur(12px);
+}
+
+.scrape-hero__platforms-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: rgba(160, 160, 180, 0.7);
+  white-space: nowrap;
+}
+
+.scrape-hero__logos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.scrape-hero__logo-text {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.02em;
+  transition: color 0.25s ease;
+}
+
+.scrape-hero__logo-text:hover {
+  color: rgba(0, 207, 255, 0.9);
+}
+
+.scrape-hero__logo-divider {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.2);
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 480px) {
+  .scrape-hero__card {
+    height: 92vh;
+    border-radius: 14px;
+  }
+
+  .scrape-hero__content {
+    padding: 80px 16px 24px;
+  }
+
+  .scrape-hero__badge {
+    font-size: 0.65rem;
+    padding: 4px 10px;
+  }
+
+  .scrape-hero__platforms {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+}

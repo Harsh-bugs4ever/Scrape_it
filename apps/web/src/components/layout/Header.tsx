@@ -20,8 +20,8 @@ export default function Header() {
     >
       <div className="header-inner container">
         <Link to="/" className="header-logo">
-          <span className="logo-icon">◆</span>
-          <span className="logo-text">DealLens</span>
+          <img src="/images/scrapeit-logo.jpg" alt="ScrapeIT" className="logo-img" />
+          <span className="logo-text">ScrapeIT</span>
         </Link>
 
         <nav className="header-nav">
