@@ -355,11 +355,16 @@ Create each service with *New → Web Service* pointing at this repo, leave **Ro
 
 | Service | Build Command | Start Command |
 | :--- | :--- | :--- |
-| Orchestrator | `npm install && npm run build:orchestrator` | `npm run start:orchestrator` |
-| Price comparison | `npm install && npm run build:price` | `npm run start:price` |
-| Authenticity | `npm install && npm run build:auth` | `npm run start:auth` |
+| Orchestrator | `npm install --include=dev && npm run build:orchestrator` | `npm run start:orchestrator` |
+| Price comparison | `npm install --include=dev && npm run build:price` | `npm run start:price` |
+| Authenticity | `npm install --include=dev && npm run build:auth` | `npm run start:auth` |
 
 Set **Health Check Path** to `/health` on each.
+
+> **Why `--include=dev`.** Render sets `NODE_ENV=production`, which npm treats as an implicit
+> `--omit=dev`. Every `@types/*` package lives in `devDependencies`, so without this flag `tsc`
+> fails with `TS7016: Could not find a declaration file for module 'express'`. The types are needed
+> only to compile — the service still *runs* in production mode.
 
 Then set the secrets marked `sync: false` on **each** service (Environment tab):
 

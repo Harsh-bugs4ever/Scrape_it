@@ -15,6 +15,12 @@
 # workspaces, so the root install must happen first and the shared packages
 # must compile before the service does. The build:* and start:* root scripts
 # encapsulate that.
+#
+# --include=dev is required, not optional. NODE_ENV=production below makes npm
+# treat the install as --omit=dev, and every @types/* package lives in
+# devDependencies — without it tsc fails with TS7016 "could not find a
+# declaration file for module 'express'". The types are only needed to compile;
+# the runtime image still runs with NODE_ENV=production.
 # ============================================================
 
 services:
@@ -25,7 +31,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build:orchestrator
+    buildCommand: npm install --include=dev && npm run build:orchestrator
     startCommand: npm run start:orchestrator
     healthCheckPath: /health
     envVars:
@@ -59,7 +65,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build:price
+    buildCommand: npm install --include=dev && npm run build:price
     startCommand: npm run start:price
     healthCheckPath: /health
     envVars:
@@ -91,7 +97,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build:auth
+    buildCommand: npm install --include=dev && npm run build:auth
     startCommand: npm run start:auth
     healthCheckPath: /health
     envVars:
