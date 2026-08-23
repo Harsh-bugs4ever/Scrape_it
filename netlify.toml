@@ -1,0 +1,45 @@
+# ============================================================
+# Netlify config for the ScrapeIT web app.
+#
+# This file lives at the REPO ROOT and uses no `base` directory
+# on purpose. Netlify resolves `publish` relative to the repo
+# root even when a base is set, so a base of `apps/web` plus a
+# publish of `dist` resolves to <repo>/dist — which does not
+# exist, and the deploy fails with "Deploy directory 'dist'
+# does not exist".
+#
+# Keeping everything root-relative removes that ambiguity:
+# leave "Base directory" EMPTY in the Netlify UI.
+# ============================================================
+
+[build]
+  command = "npm --prefix apps/web install && npm --prefix apps/web run build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "20.11.0"
+  # Vite needs devDependencies present in order to build.
+  NPM_FLAGS = "--include=dev"
+
+# ── SPA fallback ───────────────────────────────────────────
+# Without this, deep links 404: /compare/:id and /trust/:id are
+# client-side routes with no file on disk. Both results pages
+# survive a hard refresh by refetching from the URL id, and that
+# only works if the server returns index.html first.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Vite fingerprints asset filenames, so they cache forever.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
