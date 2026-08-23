@@ -329,8 +329,37 @@ Render cannot reach a local MongoDB, so the services need a hosted one.
 
 ### 2. Backend → Render
 
+There are two ways to do this, and the difference matters.
+
+#### Option A — Blueprint (recommended)
+
 Render Dashboard → **New → Blueprint** → select this repo. `render.yaml` creates all three
-services in one pass.
+services in one pass with the correct build and start commands already set.
+
+> **`render.yaml` is only read by the Blueprint flow.** If you create a service with
+> *New → Web Service*, Render ignores the file completely and applies its defaults — whose start
+> command is `npm run start`. The root `package.json` deliberately has no `start` script, because
+> one repo root serves three different services, so that deploy fails with:
+>
+> ```
+> npm error Missing script: "start"
+> ```
+>
+> If you see that, you used Option A's file with Option B's flow. Either recreate the service as a
+> Blueprint, or set the commands manually as below.
+
+#### Option B — manual Web Service
+
+Create each service with *New → Web Service* pointing at this repo, leave **Root Directory blank**
+(the build must run from the repo root), and set:
+
+| Service | Build Command | Start Command |
+| :--- | :--- | :--- |
+| Orchestrator | `npm install && npm run build:orchestrator` | `npm run start:orchestrator` |
+| Price comparison | `npm install && npm run build:price` | `npm run start:price` |
+| Authenticity | `npm install && npm run build:auth` | `npm run start:auth` |
+
+Set **Health Check Path** to `/health` on each.
 
 Then set the secrets marked `sync: false` on **each** service (Environment tab):
 
@@ -347,11 +376,9 @@ The last two only exist after the first deploy, so set them and redeploy the orc
 
 **Why the build runs from the repo root.** The services import `@scrapeit/shared-types` and
 `@scrapeit/shared-utils` through npm workspaces, so the root install must run first and the shared
-packages must compile before the service does:
-
-```bash
-npm install && npm run build && npm run build -w services/<name>
-```
+packages must compile before the service does. The `build:*` and `start:*` root scripts encapsulate
+that — setting a Root Directory on the Render service breaks it, because the workspace packages
+then sit outside the build context.
 
 **Free-plan cold starts.** Render spins free services down after ~15 minutes idle, and the next
 request waits ~50 seconds while it wakes. Before a demo, hit each `/health` endpoint once to warm

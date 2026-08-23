@@ -4,10 +4,17 @@
 # Deploy: Render Dashboard → New → Blueprint → pick this repo.
 # Render reads this file and creates all three services at once.
 #
-# Every build runs from the REPO ROOT, not the service directory:
-# the services import @scrapeit/shared-types and @scrapeit/shared-utils
-# through npm workspaces, so the root install must happen first and
-# the shared packages must be compiled before the service is.
+# IMPORTANT: render.yaml is only read when the service is created via
+# New -> Blueprint. Creating a service with New -> Web Service ignores this
+# file entirely and applies dashboard defaults, whose start command is
+# `npm run start` — a script the root package.json deliberately does not
+# define, since one repo root serves three services.
+#
+# Every build runs from the REPO ROOT, not the service directory: the services
+# import @scrapeit/shared-types and @scrapeit/shared-utils through npm
+# workspaces, so the root install must happen first and the shared packages
+# must compile before the service does. The build:* and start:* root scripts
+# encapsulate that.
 # ============================================================
 
 services:
@@ -18,8 +25,8 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build && npm run build -w services/agent-orchestrator-service
-    startCommand: node services/agent-orchestrator-service/dist/server.js
+    buildCommand: npm install && npm run build:orchestrator
+    startCommand: npm run start:orchestrator
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
@@ -52,8 +59,8 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build && npm run build -w services/price-comparison-service
-    startCommand: node services/price-comparison-service/dist/server.js
+    buildCommand: npm install && npm run build:price
+    startCommand: npm run start:price
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
@@ -84,8 +91,8 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build && npm run build -w services/authenticity-service
-    startCommand: node services/authenticity-service/dist/server.js
+    buildCommand: npm install && npm run build:auth
+    startCommand: npm run start:auth
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
