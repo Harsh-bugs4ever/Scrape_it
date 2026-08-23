@@ -3,11 +3,14 @@ import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { BookText } from 'lucide-react';
 import { fadeUp, PageHeader, PageShell, stagger } from '../components/ui/kit';
+import ArchitectureDiagram from '../components/docs/ArchitectureDiagram';
 import './DocsPage.css';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'coverage', label: 'Country coverage' },
   { id: 'architecture', label: 'Architecture' },
+  { id: 'bright-data', label: 'Bright Data' },
   { id: 'getting-started', label: 'Getting started' },
   { id: 'environment', label: 'Environment' },
   { id: 'api', label: 'API reference' },
@@ -57,10 +60,11 @@ export default function DocsPage() {
               lead="ScrapeIT is a product intelligence platform with two independent capabilities that share one agent layer and one data pipeline."
             >
               <p className="text-sm text-muted">
-                <strong>Price comparison</strong> takes a plain-language product name, normalizes it
-                into brand, model and variant, searches Amazon and Flipkart in parallel via
-                Bright Data collectors, matches the results back to the same product, and returns the
-                lowest verified offer.
+                <strong>Price comparison</strong> is scoped to a country. You choose a market, and
+                the agent scrapes every retailer reachable there in parallel — through a Bright Data
+                residential route inside that country, so the pages returned are what a local shopper
+                sees. Listings are matched back to the same product, accessories are filtered out,
+                and what remains is ranked in local currency.
               </p>
               <p className="text-sm text-muted">
                 <strong>Trust analysis</strong> takes a seller name or a product URL, collects its
@@ -76,36 +80,123 @@ export default function DocsPage() {
             </Section>
 
             <Section
-              id="architecture"
-              title="Architecture"
-              lead="Four independently deployable pieces communicating over HTTP."
+              id="coverage"
+              title="Country coverage"
+              lead="Coverage is uneven by design — it reflects what can genuinely be scraped today, not an aspirational list."
             >
-              <div className="flow">
-                <FlowStep
-                  index={1}
-                  title="Web app — port 5173"
-                  desc="React + Vite single-page app. Talks directly to the two domain services and to the orchestrator."
-                />
-                <FlowStep
-                  index={2}
-                  title="Agent orchestrator — port 3001"
-                  desc="Classifies user intent, selects the right tool, and coordinates multi-service workflows. Backed by Groq."
-                />
-                <FlowStep
-                  index={3}
-                  title="Price comparison service — port 3002"
-                  desc="Bright Data collectors per platform, product normalization and matching, best-offer selection, scraper health telemetry."
-                />
-                <FlowStep
-                  index={4}
-                  title="Authenticity service — port 3003"
-                  desc="Review collection, sentiment classification, Jaccard repetition detection, deterministic trust scoring. Persists analyses in MongoDB."
-                />
+              <div className="env-table">
+                <EnvRow name="India · INR" desc="Amazon. Flipkart is implemented but gated behind Bright Data KYC verification." />
+                <EnvRow name="United States · USD" desc="Amazon, Walmart, Newegg — a genuine three-way comparison in one currency." />
+                <EnvRow name="United Kingdom · GBP" desc="Amazon. Argos is reachable but renders its results client-side." />
+                <EnvRow name="Germany · EUR" desc="Amazon and MediaMarkt, the latter via published schema.org JSON-LD." />
+                <EnvRow name="United Arab Emirates · AED" desc="Amazon." />
               </div>
               <p className="text-sm text-muted">
-                Shared TypeScript contracts live in <code className="inline">packages/shared-types</code>;
-                logging, config and validation helpers live in{' '}
-                <code className="inline">packages/shared-utils</code>.
+                Prices are never converted between currencies. A comparison covers one country, so
+                every listing in a result set shares a currency and ranks directly — no exchange
+                rate is applied anywhere in the system.
+              </p>
+              <p className="text-sm text-muted">
+                Two limits shape this list. Several Indian retailers sit behind Bright Data&apos;s KYC
+                policy for residential access, and several storefronts render prices in the browser,
+                which the Web Unlocker&apos;s raw HTML response does not execute.
+              </p>
+            </Section>
+
+            <Section
+              id="architecture"
+              title="Architecture"
+              lead="Four independently deployable pieces communicating over HTTP, and one Bright Data zone standing between the services and the public web."
+            >
+              <ArchitectureDiagram />
+            </Section>
+
+            <Section
+              id="bright-data"
+              title="Bright Data"
+              lead="Every page this app reads comes through Bright Data. Two of its products are wired in — one carries the live traffic, the other is implemented and dormant."
+            >
+              <h3 className="docs-subhead">Web Unlocker — the live path</h3>
+              <p className="text-sm text-muted">
+                All scraping runs through a Web Unlocker <em>zone</em>. The service posts a target
+                URL to <code className="inline">POST /request</code> with the zone name and an ISO
+                country code, and receives fully rendered HTML back. Proxy rotation, CAPTCHA
+                solving, TLS fingerprinting and bot-detection bypass are all handled upstream, so
+                the adapters only ever deal with markup.
+              </p>
+              <CodeBlock
+                lines={[
+                  ['POST https://api.brightdata.com/request', false],
+                  ['Authorization: Bearer $BRIGHT_DATA_API_TOKEN', false],
+                  ['', false],
+                  ['{ "zone": "mcp_unlocker",', false],
+                  ['  "url": "https://www.amazon.de/s?k=sony+wh-1000xm5",', false],
+                  ['  "country": "de",           // residential exit node in Germany', true],
+                  ['  "format": "raw" }', false],
+                ]}
+              />
+              <p className="text-sm text-muted">
+                The <code className="inline">country</code> parameter is what makes the whole
+                product work. Requesting amazon.de from an Indian IP returns Indian pricing and
+                redirects; requesting it through a German exit node returns German pricing, German
+                product titles and German stock status. That single field is the difference between
+                one market and five.
+              </p>
+
+              <h3 className="docs-subhead">Scraper Studio — implemented, currently dormant</h3>
+              <p className="text-sm text-muted">
+                Scraper Studio is Bright Data&apos;s managed-collector product: you build a scraper
+                against a site in their studio, publish it, and get a collector ID
+                (<code className="inline">c_…</code>) or dataset ID (<code className="inline">gd_…</code>)
+                to trigger by API. Its advantage over raw scraping is <strong>self-healing</strong> —
+                when a site changes its DOM, Bright Data repairs the selectors on their side and the
+                collector keeps returning valid rows without a code change.
+              </p>
+              <p className="text-sm text-muted">
+                That path is written into <code className="inline">bright-data.provider.ts</code>:
+                trigger, poll for the snapshot, download rows, validate them, and on a degraded
+                result re-trigger once so the retry benefits from Bright Data&apos;s repaired
+                selectors. Each adapter still exposes{' '}
+                <code className="inline">getCollectorId()</code> and{' '}
+                <code className="inline">getDatasetId()</code> for it.
+              </p>
+              <CodeBlock
+                lines={[
+                  ['# Scraper Studio collector', true],
+                  ['POST /dca/trigger?collector={COLLECTOR_ID}&queue_next=1', false],
+                  ['GET  /dca/dataset?id={SNAPSHOT_ID}', false],
+                  ['', false],
+                  ['# Pre-built marketplace dataset', true],
+                  ['POST /datasets/v3/trigger?dataset_id={DATASET_ID}&format=json', false],
+                  ['GET  /datasets/v3/progress/{SNAPSHOT_ID}', false],
+                  ['GET  /datasets/v3/snapshot/{SNAPSHOT_ID}?format=json', false],
+                ]}
+              />
+              <p className="text-sm text-muted">
+                It is dormant because the Datasets/Scrapers product is not enabled on the account
+                this was built against — those endpoints answer{' '}
+                <code className="inline">400 Customer is not active</code> while Web Unlocker on the
+                same token works. The code prefers the zone whenever one is configured and falls
+                back to the collector path otherwise, so enabling the product is a configuration
+                change rather than a rewrite.
+              </p>
+
+              <h3 className="docs-subhead">Scraper health</h3>
+              <p className="text-sm text-muted">
+                Every scrape records an outcome against its platform — success, validation errors,
+                consecutive failures — which is what the{' '}
+                <code className="inline">/activity</code> screen reads. A retailer that starts
+                returning unparseable markup shows up there before it shows up as a missing price.
+              </p>
+
+              <h3 className="docs-subhead">Access limits worth knowing</h3>
+              <p className="text-sm text-muted">
+                Bright Data gates residential access to some sites behind KYC verification,
+                returning a plain-text refusal rather than an HTTP error — the provider detects that
+                string explicitly and surfaces it as a designed error state. Separately, Web Unlocker
+                returns raw HTML without executing JavaScript, so storefronts that render prices in
+                the browser come back as empty shells. Those need the Scraping Browser zone, which
+                runs a real browser over CDP.
               </p>
             </Section>
 
@@ -163,6 +254,10 @@ export default function DocsPage() {
               <div className="env-table">
                 <EnvRow name="BRIGHT_DATA_API_TOKEN" desc="Required. Account Settings → API tokens." />
                 <EnvRow
+                  name="BRIGHT_DATA_UNLOCKER_ZONE"
+                  desc="Web Unlocker zone name, default mcp_unlocker. This is the live scrape path; the Datasets product is not required."
+                />
+                <EnvRow
                   name="BRIGHT_DATA_*_COLLECTOR_ID"
                   desc="One dataset per platform. Amazon uses the products-search dataset; Flipkart uses the search dataset."
                 />
@@ -196,7 +291,7 @@ export default function DocsPage() {
               </EndpointGroup>
 
               <EndpointGroup title="Price comparison" port="localhost:3002">
-                <Endpoint method="POST" path="/api/comparison/search" desc="Run a comparison" />
+                <Endpoint method="POST" path="/api/comparison/search" desc="Run a comparison (query + country)" />
                 <Endpoint method="GET" path="/api/comparison/:id" desc="Fetch a saved comparison" />
                 <Endpoint method="GET" path="/api/scraper/health" desc="Collector telemetry" />
               </EndpointGroup>
@@ -212,7 +307,9 @@ export default function DocsPage() {
                 lines={[
                   ['curl -X POST http://localhost:3002/api/comparison/search \\', false],
                   ['  -H "Content-Type: application/json" \\', false],
-                  ['  -d \'{ "query": "Sony WH-1000XM5" }\'', false],
+                  ['  -d \'{ "query": "Sony WH-1000XM5", "country": "us" }\'', false],
+                  ['', false],
+                  ['# country is one of: in | us | gb | de | ae', true],
                 ]}
               />
             </Section>
@@ -356,20 +453,6 @@ function EnvRow({ name, desc }: { name: string; desc: string }) {
     <div className="env-row">
       <span className="env-row__key">{name}</span>
       <span className="env-row__desc">{desc}</span>
-    </div>
-  );
-}
-
-function FlowStep({ index, title, desc }: { index: number; title: string; desc: string }) {
-  return (
-    <div className="flow-step">
-      <span className="flow-step__index" aria-hidden>
-        {index}
-      </span>
-      <div className="flow-step__body">
-        <span className="flow-step__title">{title}</span>
-        <span className="flow-step__desc">{desc}</span>
-      </div>
     </div>
   );
 }

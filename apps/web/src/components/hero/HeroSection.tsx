@@ -86,7 +86,7 @@ export default function HeroSection() {
               >
                 <span className="scrape-hero__badge">
                   <Zap className="scrape-hero__badge-icon" />
-                  Real-time Price Intelligence
+                  Live in 5 countries
                 </span>
               </motion.div>
 
@@ -100,7 +100,7 @@ export default function HeroSection() {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
               >
-                Smart Product Comparison Engine
+                Cross-border price intelligence
               </motion.p>
             </div>
 
@@ -112,9 +112,9 @@ export default function HeroSection() {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.8, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
               >
-                Instantly track, compare, and analyze product prices across
-                leading marketplaces. Never overpay on tech, fashion, or
-                everyday essentials again.
+                Choose a country and ScrapeIT scrapes every retailer it can
+                reach there — live, through a residential route inside that
+                market — then ranks the real prices a local shopper sees.
               </motion.p>
 
               <motion.div
@@ -136,11 +136,17 @@ export default function HeroSection() {
 
                 {/* Platform logos pill */}
                 <div className="scrape-hero__platforms">
-                  <span className="scrape-hero__platforms-label">Scraping:</span>
+                  <span className="scrape-hero__platforms-label">Markets:</span>
                   <div className="scrape-hero__logos">
-                    <span className="scrape-hero__logo-text">Amazon</span>
+                    <span className="scrape-hero__logo-text">🇮🇳 India</span>
                     <span className="scrape-hero__logo-divider">·</span>
-                    <span className="scrape-hero__logo-text">Flipkart</span>
+                    <span className="scrape-hero__logo-text">🇺🇸 US</span>
+                    <span className="scrape-hero__logo-divider">·</span>
+                    <span className="scrape-hero__logo-text">🇬🇧 UK</span>
+                    <span className="scrape-hero__logo-divider">·</span>
+                    <span className="scrape-hero__logo-text">🇩🇪 DE</span>
+                    <span className="scrape-hero__logo-divider">·</span>
+                    <span className="scrape-hero__logo-text">🇦🇪 UAE</span>
                   </div>
                 </div>
               </motion.div>

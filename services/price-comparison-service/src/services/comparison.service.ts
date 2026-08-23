@@ -1,10 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Platform, Product, PlatformResult, BestOffer } from '@scrapeit/shared-types';
+import { DEFAULT_COUNTRY, getCountryConfig, Platform, Product, PlatformResult, BestOffer } from '@scrapeit/shared-types';
 import { createLogger } from '@scrapeit/shared-utils';
 import { BrightDataProvider } from '../bright-data/bright-data.provider';
 import { validateScrapedOutput, recordScraperExecution } from '../bright-data/scraper-health';
 import { PlatformAdapter } from '../platform-adapters/shared/base-adapter';
 import { AmazonAdapter, AMAZON_MARKETPLACES } from '../platform-adapters/amazon/amazon.adapter';
+import { WalmartAdapter } from '../platform-adapters/walmart/walmart.adapter';
+import { NeweggAdapter } from '../platform-adapters/newegg/newegg.adapter';
+import { MediaMarktAdapter } from '../platform-adapters/mediamarkt/mediamarkt.adapter';
 import { FlipkartAdapter } from '../platform-adapters/flipkart/flipkart.adapter';
 import { normalizeProductQuery, matchProducts } from './product-matching.service';
 import { ComparisonModel } from '../models/comparison.model';
@@ -16,9 +19,12 @@ const adapters = new Map<Platform, PlatformAdapter>([
   ...AMAZON_MARKETPLACES.map(
     (m) => [m.platform, new AmazonAdapter(m)] as [Platform, PlatformAdapter],
   ),
-  // Flipkart is ready but gated behind Bright Data KYC verification; add
-  // Platform.FLIPKART to the default list below once that clears.
+  // Flipkart is ready but gated behind Bright Data KYC verification; add it
+  // to the India entry in COUNTRIES once that clears.
   [Platform.FLIPKART, new FlipkartAdapter()],
+  [Platform.WALMART_US, new WalmartAdapter()],
+  [Platform.NEWEGG_US, new NeweggAdapter()],
+  [Platform.MEDIAMARKT_DE, new MediaMarktAdapter()],
 ]);
 
 const brightData = new BrightDataProvider(config.brightData.apiToken);
@@ -42,17 +48,30 @@ export interface ComparisonResult {
  */
 export async function searchAndCompare(
   query: string,
-  platforms: Platform[] = AMAZON_MARKETPLACES.map((m) => m.platform),
+  platforms?: Platform[],
+  country: string = DEFAULT_COUNTRY,
 ): Promise<ComparisonResult> {
   const comparisonId = uuidv4();
-  logger.info('Starting price comparison', { comparisonId, query, platforms });
+
+  /* A search is scoped to one country. Every retailer in that country quotes
+     the same currency, so the best-offer ranking is a straight comparison —
+     no exchange rate, no cross-currency caveat. */
+  const countryConfig = getCountryConfig(country) ?? getCountryConfig(DEFAULT_COUNTRY)!;
+  const targets = platforms?.length ? platforms : countryConfig.platforms;
+
+  logger.info('Starting price comparison', {
+    comparisonId,
+    query,
+    country: countryConfig.code,
+    platforms: targets,
+  });
 
   // Step 1: Normalize the search query
   const normalized = await normalizeProductQuery(query);
 
   // Step 2: Search each platform in parallel
   const platformResults = await Promise.all(
-    platforms.map((platform) => searchPlatform(platform, query)),
+    targets.map((platform) => searchPlatform(platform, query)),
   );
 
   // Step 3: For platforms that returned results, run product matching
@@ -148,11 +167,11 @@ async function searchPlatform(platform: Platform, query: string): Promise<Platfo
     try {
       const searchUrl = adapter.buildSearchUrl(query);
       const html = await brightData.fetchPage(searchUrl, unlockerZone, adapter.getCountry());
-      const products = adapter.parseSearchHtml(html);
+      const scraped = adapter.parseSearchHtml(html);
 
-      recordScraperExecution(platform, unlockerZone, products.length > 0, products.length === 0 ? ['No products parsed from search page'] : []);
+      recordScraperExecution(platform, unlockerZone, scraped.length > 0, scraped.length === 0 ? ['No products parsed from search page'] : []);
 
-      if (products.length === 0) {
+      if (scraped.length === 0) {
         return {
           platform,
           product: null,
@@ -161,7 +180,15 @@ async function searchPlatform(platform: Platform, query: string): Promise<Platfo
         };
       }
 
-      return buildPlatformResult(platform, products);
+      /* Search pages are full of accessories for the searched product — cases,
+         ear pads, cables. Left unfiltered, the cheapest "match" is a £20 ear
+         cushion, which would win the best-offer card outright. Drop the
+         obvious accessories deterministically, then let the LLM pick the real
+         match from what survives. */
+      const candidates = rejectAccessories(scraped, query);
+      const matches = await matchProducts(query, candidates.length > 0 ? candidates : scraped);
+
+      return buildPlatformResult(platform, matches.length > 0 ? matches : []);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       logger.error(`Unlocker search failed: ${platform}`, { error: message });
@@ -253,6 +280,28 @@ async function searchPlatform(platform: Platform, query: string): Promise<Platfo
   }
 }
 
+/** Words that mark a listing as an add-on rather than the product itself. */
+const ACCESSORY_TERMS = [
+  'ear pad', 'earpad', 'ear cushion', 'cushion', 'replacement',
+  'case', 'cover', 'pouch', 'sleeve', 'skin', 'protector',
+  'cable', 'charger', 'adapter', 'stand', 'holder', 'mount',
+  'strap', 'sticker', 'decal', 'kit for', 'compatible with', 'for sony',
+];
+
+function rejectAccessories(products: Product[], query: string): Product[] {
+  const queryTerms = query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+
+  return products.filter((product) => {
+    const name = product.canonicalName.toLowerCase();
+    if (ACCESSORY_TERMS.some((term) => name.includes(term))) return false;
+
+    // Require at least half the query's words to appear in the title, which
+    // rules out unrelated products the search engine padded the page with.
+    const hits = queryTerms.filter((term) => name.includes(term)).length;
+    return queryTerms.length === 0 || hits / queryTerms.length >= 0.5;
+  });
+}
+
 function buildPlatformResult(platform: Platform, products: Product[]): PlatformResult {
   if (products.length === 0) {
     return {
@@ -317,8 +366,6 @@ async function matchAndFilterResults(
  * (INR). International results are still returned and displayed — they are
  * just never declared "best" against a price in another currency.
  */
-const HOME_CURRENCY = 'INR';
-
 function determineBestOffer(results: PlatformResult[]): BestOffer | null {
   const available = results.filter(
     (r) => r.status === 'found' && r.product && r.product.price > 0 && r.product.availability,
@@ -326,19 +373,21 @@ function determineBestOffer(results: PlatformResult[]): BestOffer | null {
 
   if (available.length === 0) return null;
 
-  const homeOffers = available.filter((r) => (r.product!.currency || HOME_CURRENCY) === HOME_CURRENCY);
-  if (homeOffers.length === 0) return null;
+  /* Every result in a comparison comes from one country, so all prices share a
+     currency and can be ranked directly. Guard anyway: if a retailer ever
+     reports a different currency, rank only within the majority one rather
+     than silently comparing across them. */
+  const currency = available[0].product!.currency || 'INR';
+  const sameCurrency = available.filter((r) => (r.product!.currency || currency) === currency);
 
-  const sorted = homeOffers.sort((a, b) => a.product!.price - b.product!.price);
+  const sorted = sameCurrency.sort((a, b) => a.product!.price - b.product!.price);
   const best = sorted[0];
+  if (!best) return null;
 
-  const others = available.length - homeOffers.length;
   const reason =
-    homeOffers.length > 1
-      ? `Lowest ${HOME_CURRENCY} price among ${homeOffers.length} sources.`
-      : others > 0
-        ? `Best ${HOME_CURRENCY} price. ${others} international listing${others > 1 ? 's are' : ' is'} shown separately — prices are not currency-converted.`
-        : `Only ${HOME_CURRENCY} listing found.`;
+    sorted.length > 1
+      ? `Lowest price across ${sorted.length} retailers checked in this country.`
+      : 'Only retailer with a matching listing in this country.';
 
   return { platform: best.platform, product: best.product!, reason };
 }

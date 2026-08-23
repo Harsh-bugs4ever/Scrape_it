@@ -5,7 +5,7 @@
 
 ScrapeIT is a modern, microservice-based e-commerce intelligence system designed to solve two core consumer problems:
 
-1. 🏷️ **Product Price Comparison:** Automatically searches **Amazon** and **Flipkart** with zero manual URL pasting, normalizes product names using AI, and surfaces the best economical price.
+1. 🏷️ **Product Price Comparison:** Pick a country and ScrapeIT scrapes every retailer reachable in that market — live, through a Bright Data residential route inside the country — normalizes product names with an LLM, filters out accessories, and ranks the real local prices.
 2. 🛡️ **Seller & Product Trust Analysis:** Deterministically calculates a 0–100 credibility score using review sentiment classification and fake/duplicate review pattern detection.
 
 ---
@@ -30,8 +30,108 @@ ScrapeIT is a modern, microservice-based e-commerce intelligence system designed
 | :--- | :--- | :---: | :--- |
 | **Frontend Web App** | Modern interactive UI with smooth scrolling | `5173` | React 18, Vite, TypeScript, Lenis, Framer Motion |
 | **Agent Orchestrator** | AI intent parsing & workflow coordination | `3001` | Express, Node.js, Groq API |
-| **Price Comparison** | Multi-platform scraping & product matching | `3002` | Express, Mongoose, Bright Data API, Zod |
+| **Price Comparison** | Per-country multi-retailer scraping & matching | `3002` | Express, Mongoose, Bright Data Web Unlocker, Zod |
 | **Authenticity Service** | Review sentiment & repetition trust scoring | `3003` | Express, Mongoose, Jaccard NLP, Groq |
+
+---
+
+## 🌍 Country Coverage
+
+A search is scoped to **one country**. Which retailers are reachable differs per market, and
+prices are **never converted between currencies** — every listing in a result set shares a
+currency, so the ranking is a direct comparison.
+
+| Country | Currency | Retailers |
+| :--- | :---: | :--- |
+| 🇮🇳 India | INR | Amazon |
+| 🇺🇸 United States | USD | Amazon · Walmart · Newegg |
+| 🇬🇧 United Kingdom | GBP | Amazon |
+| 🇩🇪 Germany | EUR | Amazon · MediaMarkt |
+| 🇦🇪 UAE | AED | Amazon |
+
+Coverage reflects what can genuinely be scraped today, not an aspirational list. Two limits
+shape it:
+
+- **KYC gating.** Flipkart, Croma, Reliance Digital and Tata Cliq sit behind Bright Data's KYC
+  policy for residential access. The Flipkart adapter is written and ready — it activates by
+  adding one entry to the India row of the `COUNTRIES` registry once verification clears.
+- **Client-side rendering.** Web Unlocker returns raw HTML without executing JavaScript, so
+  storefronts that render prices in the browser (Argos, Vijay Sales, Snapdeal, JioMart) return
+  an empty shell. Those need the Scraping Browser zone instead.
+
+### Adding a retailer
+
+Each retailer is one adapter implementing `buildSearchUrl`, `parseSearchHtml`, `getCountry` and
+`getCurrency`. Register it in the adapter map and add it to a country in `COUNTRIES` — no other
+code changes.
+
+---
+
+## 🛰️ How Bright Data Is Used
+
+Every page ScrapeIT reads comes through Bright Data. Two products are wired in — one carries the
+live traffic, the other is implemented and dormant.
+
+### Web Unlocker — the live path
+
+All scraping runs through a Web Unlocker **zone**. The service posts a target URL with a zone name
+and an ISO country code, and gets fully rendered HTML back. Proxy rotation, CAPTCHA solving, TLS
+fingerprinting and bot-detection bypass happen upstream, so adapters only handle markup.
+
+```http
+POST https://api.brightdata.com/request
+Authorization: Bearer $BRIGHT_DATA_API_TOKEN
+
+{ "zone": "mcp_unlocker",
+  "url": "https://www.amazon.de/s?k=sony+wh-1000xm5",
+  "country": "de",          // residential exit node inside Germany
+  "format": "raw" }
+```
+
+The `country` field is what makes the product work. Requesting `amazon.de` from an Indian IP
+returns Indian pricing and redirects; routed through a German exit node it returns German pricing,
+German titles and German stock status. That one field is the difference between one market and five.
+
+### Scraper Studio — implemented, currently dormant
+
+Scraper Studio is Bright Data's managed-collector product: build a scraper in their studio, publish
+it, and trigger it by collector ID (`c_…`) or dataset ID (`gd_…`). Its advantage over raw scraping is
+**self-healing** — when a site changes its DOM, Bright Data repairs the selectors server-side and
+the collector keeps returning valid rows with no code change.
+
+That path is written into `bright-data.provider.ts`: trigger → poll snapshot → download rows →
+validate → on a degraded result, re-trigger once so the retry benefits from repaired selectors.
+Adapters still expose `getCollectorId()` and `getDatasetId()` for it.
+
+```http
+# Scraper Studio collector
+POST /dca/trigger?collector={COLLECTOR_ID}&queue_next=1
+GET  /dca/dataset?id={SNAPSHOT_ID}
+
+# Pre-built marketplace dataset
+POST /datasets/v3/trigger?dataset_id={DATASET_ID}&format=json
+GET  /datasets/v3/progress/{SNAPSHOT_ID}
+GET  /datasets/v3/snapshot/{SNAPSHOT_ID}?format=json
+```
+
+It is dormant because the Datasets/Scrapers product is not enabled on the account this was built
+against — those endpoints answer `400 Customer is not active` while Web Unlocker on the *same token*
+works. The code prefers a zone whenever one is configured and falls back to the collector path
+otherwise, so switching is configuration, not a rewrite.
+
+### Scraper health
+
+Every scrape records an outcome per platform — success, validation errors, consecutive failures —
+which the `/activity` screen reads. A retailer returning unparseable markup surfaces there before it
+surfaces as a missing price.
+
+### Access limits
+
+Bright Data gates residential access to some sites behind KYC verification, returning a plain-text
+refusal rather than an HTTP error; the provider detects that string and surfaces a designed error
+state. Separately, Web Unlocker returns raw HTML **without executing JavaScript**, so client-rendered
+storefronts come back as empty shells — those need the Scraping Browser zone, which drives a real
+browser over CDP.
 
 ---
 
@@ -80,7 +180,7 @@ ScrapeIT is a modern, microservice-based e-commerce intelligence system designed
 ### 1. Zero-URL Product Comparison
 - **Input:** User simply enters a product query (e.g. `"iPhone 17 Pro 256GB"`).
 - **Normalization:** AI extracts canonical brand, model, storage, and color attributes.
-- **Scraping:** Bright Data triggers parallel scraping across **Amazon** and **Flipkart**.
+- **Scraping:** Bright Data Web Unlocker fetches each retailer in parallel, routed through an exit node in the selected country.
 - **Product Matching:** AI matching layer confirms identical physical SKUs across platforms with varying title formats.
 - **Price Evaluation:** Compares base product prices directly and highlights the most economical platform.
 
@@ -113,12 +213,19 @@ $$\text{Trust Score} = (\text{Positive Sentiment Ratio} \times 60) + ((1 - \text
 
 ## 🌐 Bright Data Integration
 
-ScrapeIT integrates Bright Data's scraping ecosystem through a unified `BrightDataProvider` abstraction:
+A single `BrightDataProvider` abstraction fronts every Bright Data surface, so switching products
+is configuration rather than a rewrite:
 
-- **Scraper Studio (Web Scraper IDE):** Asynchronous custom scraping via `/dca/trigger` and `/dca/dataset`.
-- **Datasets API:** Pre-built e-commerce scrapers via `/datasets/v3/trigger`.
-- **Self-Healing Capabilities:** Leverages Bright Data's managed selector recovery when target platforms change HTML structures.
-- **Health Monitoring:** Validates extracted fields with Zod schemas; records degraded runs and exposes status via `/api/scraper/health`.
+- **Web Unlocker (active):** `POST /request` with a zone and ISO country code returns rendered HTML
+  from a residential exit node in that country. This is the path all live scraping takes.
+- **Scraper Studio (implemented, dormant):** `/dca/trigger` + `/dca/dataset` for published
+  collectors, with Bright Data's self-healing selector recovery.
+- **Datasets API (implemented, dormant):** `/datasets/v3/trigger` for pre-built e-commerce scrapers.
+- **Health monitoring:** validates extracted fields, records degraded runs, and exposes status at
+  `/api/scraper/health`.
+
+The two dormant paths are inactive because the Datasets/Scrapers product is not enabled on the
+account — see [How Bright Data Is Used](#-how-bright-data-is-used) for the detail.
 
 ---
 

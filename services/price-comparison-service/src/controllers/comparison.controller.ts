@@ -7,7 +7,7 @@ import { NotFoundError } from '@scrapeit/shared-utils';
 export async function searchProducts(req: Request, res: Response, next: NextFunction) {
   try {
     const input = validate(comparisonSearchSchema, req.body);
-    const result = await searchAndCompare(input.query, input.platforms);
+    const result = await searchAndCompare(input.query, input.platforms, input.country);
 
     res.json({
       comparisonId: result.comparisonId,

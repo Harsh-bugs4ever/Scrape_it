@@ -1,0 +1,89 @@
+/* ── Hand-drawn architecture diagram ─────────────────────── */
+
+.arch-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+/* Wide diagrams scroll inside their own container — the page never does. */
+.arch-scroll {
+  overflow-x: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--glass-2-bg);
+  -webkit-backdrop-filter: var(--glass-2-blur);
+  backdrop-filter: var(--glass-2-blur);
+  border: 1px solid var(--glass-2-border);
+  box-shadow: var(--glass-specular), var(--glass-lift);
+}
+
+.arch-svg {
+  display: block;
+  width: 100%;
+  min-width: 660px;
+  height: auto;
+}
+
+/* Boxes: a sketch pen, not a UI border. */
+.arch-node rect {
+  fill: rgba(255, 255, 255, 0.62);
+  stroke: var(--text-primary);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.arch-node--client rect { fill: rgba(255, 255, 255, 0.72); }
+.arch-node--agent rect { fill: var(--accent-soft); stroke: var(--accent-deep); }
+.arch-node--service rect { fill: rgba(255, 255, 255, 0.68); }
+.arch-node--aux rect,
+.arch-node--store rect {
+  fill: rgba(255, 255, 255, 0.5);
+  stroke: var(--text-muted);
+  stroke-dasharray: 5 3;
+}
+.arch-node--bright rect {
+  fill: rgba(245, 181, 68, 0.16);
+  stroke: var(--warning);
+  stroke-width: 1.8;
+}
+.arch-node--web rect {
+  fill: rgba(255, 255, 255, 0.44);
+  stroke: var(--text-muted);
+}
+
+.arch-label {
+  font-family: 'Caveat', var(--font-sans);
+  font-size: 19px;
+  font-weight: 600;
+  fill: var(--text-primary);
+  text-anchor: middle;
+  letter-spacing: 0.01em;
+}
+.arch-sub {
+  font-family: 'Caveat', var(--font-sans);
+  font-size: 15px;
+  fill: var(--text-secondary);
+  text-anchor: middle;
+}
+
+.arch-edge {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.arch-edge--dashed { stroke-dasharray: 6 4; stroke: var(--text-muted); }
+.arch-arrowhead { fill: var(--text-secondary); }
+
+.arch-caption {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 68ch;
+}
+
+@media (max-width: 640px) {
+  .arch-scroll { padding: var(--space-3); }
+}

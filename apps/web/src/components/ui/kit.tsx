@@ -3,9 +3,9 @@ import type { FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
-import { AlertTriangle, ArrowLeft, Check, Search } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Search } from 'lucide-react';
 import LiquidGlassCard from './LiquidGlassCard';
-import { getPlatform } from '../../lib/platforms';
+import { COUNTRIES, getCountry, getPlatform } from '../../lib/platforms';
 import './kit.css';
 
 /* ── Shared motion contracts ─────────────────────────────────
@@ -212,6 +212,103 @@ export function Segmented<T extends string>({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/* ============================================================
+   Country selector
+   ------------------------------------------------------------
+   A search is scoped to one country, because which retailers are
+   reachable differs per country and prices only rank sensibly
+   inside one currency. The menu shows each country's providers
+   so the coverage difference is visible before searching.
+   ============================================================ */
+export function CountrySelect({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const selected = getCountry(value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="country-select" ref={ref}>
+      <button
+        type="button"
+        className="country-select__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Search country: ${selected.label}`}
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="country-select__flag" aria-hidden>
+          {selected.flag}
+        </span>
+        <span>{selected.label}</span>
+        <ChevronDown size={15} className="country-select__caret" aria-hidden />
+      </button>
+
+      {open && (
+        <motion.ul
+          className="country-select__menu"
+          role="listbox"
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: EASE }}
+        >
+          {COUNTRIES.map((country) => {
+            const active = country.code === value;
+            return (
+              <li key={country.code}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`country-select__option${active ? ' country-select__option--active' : ''}`}
+                  onClick={() => {
+                    onChange(country.code);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="country-select__flag" aria-hidden>
+                    {country.flag}
+                  </span>
+                  <span className="country-select__body">
+                    <span className="country-select__name">{country.label}</span>
+                    <span className="country-select__providers">
+                      {country.providers.join(' · ')} · {country.currency}
+                    </span>
+                  </span>
+                  {active && <Check size={14} className="country-select__check" aria-hidden />}
+                </button>
+              </li>
+            );
+          })}
+        </motion.ul>
+      )}
     </div>
   );
 }

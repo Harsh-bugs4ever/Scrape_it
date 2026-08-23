@@ -62,22 +62,22 @@ export default function LandingPage() {
               <div className="card-body">
                 <h3 className="card-title">Price Comparison</h3>
                 <p className="card-desc">
-                  Search any product name. Our AI agent automatically searches Amazon &amp; Flipkart,
-                  matches products intelligently, and finds the lowest price.
+                  Pick a market, name a product. The agent scrapes every retailer reachable in
+                  that country and ranks the real local prices.
                 </p>
 
                 <ul className="card-bullet-list">
                   <li>
                     <span className="bullet-arrow bullet-arrow--cyan">→</span>
-                    <span>AI-powered product matching</span>
+                    <span>5 countries, retailer coverage per market</span>
                   </li>
                   <li>
                     <span className="bullet-arrow bullet-arrow--cyan">→</span>
-                    <span>Real-time web scraping via Bright Data</span>
+                    <span>Live scraping via Bright Data residential routes</span>
                   </li>
                   <li>
                     <span className="bullet-arrow bullet-arrow--cyan">→</span>
-                    <span>Automatic best-price recommendation</span>
+                    <span>Accessory filtering, then best-price ranking</span>
                   </li>
                 </ul>
               </div>

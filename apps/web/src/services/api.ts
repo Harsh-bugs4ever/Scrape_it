@@ -15,8 +15,8 @@ export async function agentQuery(query: string) {
 }
 
 // Price comparison
-export async function searchComparison(query: string) {
-  const { data } = await priceApi.post('/api/comparison/search', { query });
+export async function searchComparison(query: string, country?: string) {
+  const { data } = await priceApi.post('/api/comparison/search', { query, country });
   return data;
 }
 

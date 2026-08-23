@@ -20,7 +20,7 @@ import {
   stagger,
 } from '../components/ui/kit';
 import { getComparison } from '../services/api';
-import { formatPrice, isInternational } from '../lib/platforms';
+import { formatPrice, getPlatform } from '../lib/platforms';
 
 interface ComparisonData {
   comparisonId: string;
@@ -99,17 +99,14 @@ export default function CompareResultsPage() {
 
   const found = data.platformResults.filter((r) => r.status === 'found' && r.product);
 
-  /* Home-market and international results are kept apart on purpose: prices
-     are never currency-converted, so a delta or a "cheapest" claim is only
-     meaningful inside a single currency. */
-  const homeResults = data.platformResults.filter((r) => !isInternational(r.platform));
-  const intlResults = data.platformResults.filter((r) => isInternational(r.platform));
-
-  const homePrices = homeResults.filter((r) => r.product).map((r) => r.product!.price);
-  const lowest = homePrices.length ? Math.min(...homePrices) : undefined;
-  const highest = homePrices.length > 1 ? Math.max(...homePrices) : undefined;
+  /* A comparison is scoped to one country, so every result shares a currency
+     and prices rank against each other directly. */
+  const prices = found.map((r) => r.product!.price);
+  const lowest = prices.length ? Math.min(...prices) : undefined;
+  const highest = prices.length > 1 ? Math.max(...prices) : undefined;
   const savings = data.bestOffer && highest ? highest - data.bestOffer.product.price : undefined;
-  const currency = data.bestOffer?.product.currency ?? 'INR';
+  const currency = data.bestOffer?.product.currency ?? found[0]?.product?.currency ?? 'INR';
+  const market = getPlatform(data.platformResults[0]?.platform ?? '');
 
   return (
     <PageShell>
@@ -118,7 +115,7 @@ export default function CompareResultsPage() {
           backTo="/compare"
           backLabel="New search"
           title={data.normalizedProduct || data.searchQuery}
-          meta={`Searched "${data.searchQuery}" · ${new Date(data.createdAt).toLocaleString()}`}
+          meta={`${market.flag ?? ''} ${market.region ?? ''} · searched "${data.searchQuery}" · ${new Date(data.createdAt).toLocaleString()}`}
         />
 
         {data.bestOffer && <BestOfferCard offer={data.bestOffer} savings={savings} />}
@@ -127,51 +124,37 @@ export default function CompareResultsPage() {
           <Stat label="Countries checked" value={data.platformResults.length} />
           <Stat label="Matches found" value={found.length} />
           <Stat
-            label="India price spread"
+            label="Price spread"
             value={highest && lowest ? formatPrice(highest - lowest, currency) : '—'}
           />
         </motion.div>
 
-        {homeResults.length > 0 && (
-          <section className="stack-4">
-            <motion.h2 className="caption" variants={fadeUp}>
-              India
-            </motion.h2>
-            <motion.div className="platform-grid" variants={stagger}>
-              {homeResults.map((result) => {
-                const isBest = data.bestOffer?.platform === result.platform;
-                const delta =
-                  !isBest && result.product && lowest ? result.product.price - lowest : undefined;
-                return (
-                  <PlatformResultCard
-                    key={result.platform}
-                    result={result}
-                    isBest={isBest}
-                    delta={delta}
-                  />
-                );
-              })}
-            </motion.div>
-          </section>
-        )}
-
-        {intlResults.length > 0 && (
-          <section className="stack-4">
-            <motion.div className="stack-2" variants={fadeUp}>
-              <h2 className="caption">International storefronts</h2>
-              <p className="text-xs text-dim">
-                Scraped live through a residential exit node in each country. Shown in local
-                currency and deliberately not converted — no exchange rate is applied, so these
-                are never ranked against the Indian price.
-              </p>
-            </motion.div>
-            <motion.div className="platform-grid" variants={stagger}>
-              {intlResults.map((result) => (
-                <PlatformResultCard key={result.platform} result={result} isBest={false} />
-              ))}
-            </motion.div>
-          </section>
-        )}
+        <section className="stack-4">
+          <motion.div className="stack-2" variants={fadeUp}>
+            <h2 className="caption">
+              All retailers checked in {market.region ?? 'this market'}
+            </h2>
+            <p className="text-xs text-dim">
+              Every listing scraped live through a residential route inside the country, so prices
+              and availability are what a local shopper sees.
+            </p>
+          </motion.div>
+          <motion.div className="platform-grid" variants={stagger}>
+            {data.platformResults.map((result) => {
+              const isBest = data.bestOffer?.platform === result.platform;
+              const delta =
+                !isBest && result.product && lowest ? result.product.price - lowest : undefined;
+              return (
+                <PlatformResultCard
+                  key={result.platform}
+                  result={result}
+                  isBest={isBest}
+                  delta={delta}
+                />
+              );
+            })}
+          </motion.div>
+        </section>
       </div>
     </PageShell>
   );

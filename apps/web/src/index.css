@@ -87,6 +87,9 @@
   /* ── Platform identity — a thin accent edge, never a fill ── */
   --platform-amazon: #b45309;
   --platform-flipkart: #1d4ed8;
+  --platform-walmart: #0071ce;
+  --platform-newegg: #c8500a;
+  --platform-mediamarkt: #b91c1c;
 
   /* ── Spacing (4px base) ───────────────────────────────────── */
   --space-1: 4px;
