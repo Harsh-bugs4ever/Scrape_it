@@ -5,9 +5,26 @@
   right: 0;
   z-index: 100;
   height: var(--header-height);
-  background: rgba(7, 10, 16, 0.66);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 350ms var(--ease-inout),
+    backdrop-filter 350ms var(--ease-inout),
+    border-color 350ms var(--ease-inout),
+    box-shadow 350ms var(--ease-inout);
+}
+
+/* Tier-1 glass, faded in once the page moves under it. */
+.header--scrolled {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: var(--glass-1-blur);
+  backdrop-filter: var(--glass-1-blur);
+  border-bottom-color: var(--glass-1-border);
+  box-shadow: var(--glass-specular);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header--scrolled { background: rgba(248, 250, 253, 0.96); }
 }
 
 .header-inner {
@@ -63,7 +80,7 @@
 }
 .nav-link:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.50);
 }
 .nav-link--active { color: var(--text-primary); }
 .nav-link__indicator {

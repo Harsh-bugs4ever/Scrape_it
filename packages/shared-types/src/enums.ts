@@ -1,7 +1,12 @@
 export enum Platform {
+  /** Amazon India — the home market. */
   AMAZON = 'amazon',
   FLIPKART = 'flipkart',
-  MYNTRA = 'myntra',
+  /** International Amazon marketplaces, reached via geo-targeted scraping. */
+  AMAZON_US = 'amazon_us',
+  AMAZON_UK = 'amazon_uk',
+  AMAZON_DE = 'amazon_de',
+  AMAZON_AE = 'amazon_ae',
 }
 
 export enum TrustStatus {

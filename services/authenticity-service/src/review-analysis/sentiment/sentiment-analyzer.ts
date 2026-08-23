@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
-import { SentimentSummary } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { SentimentSummary } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 import { config } from '../../config';
 
 const logger = createLogger('sentiment-analyzer');

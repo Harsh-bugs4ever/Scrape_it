@@ -5,8 +5,9 @@ import { useMutation } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { analyzeProduct, analyzeSeller } from '../services/api';
 import {
-  AgentPipeline,
+  AgentTrace,
   Chips,
+  describeError,
   ErrorState,
   fadeUp,
   PageHeader,
@@ -78,7 +79,7 @@ export default function TrustPage() {
             placeholder={
               mode === 'seller'
                 ? 'e.g. Appario Retail'
-                : 'Paste an Amazon, Flipkart or Myntra product URL'
+                : 'Paste an Amazon or Flipkart product URL'
             }
             value={value}
             onChange={setValue}
@@ -94,7 +95,7 @@ export default function TrustPage() {
         <AnimatePresence mode="wait">
           {mutation.isPending && (
             <motion.div key="pipeline" variants={fadeUp} initial="initial" animate="animate" exit="exit">
-              <AgentPipeline title="Building the trust profile" steps={PIPELINE_STEPS} />
+              <AgentTrace title="agent · trust analysis" steps={PIPELINE_STEPS} />
             </motion.div>
           )}
 
@@ -102,11 +103,15 @@ export default function TrustPage() {
             <motion.div key="error" initial="initial" animate="animate" exit="exit">
               <ErrorState
                 title="Analysis failed"
-                description={
-                  (mutation.error as Error)?.message ||
-                  'The authenticity service did not respond. Check that it is running, then try again.'
+                description={describeError(mutation.error).message}
+                detail={describeError(mutation.error).detail}
+                onRetry={() => (value.trim() ? run(value) : mutation.reset())}
+                retryLabel="Retry analysis"
+                secondaryAction={
+                  <button type="button" className="btn btn-secondary" onClick={() => mutation.reset()}>
+                    Start over
+                  </button>
                 }
-                onRetry={() => mutation.reset()}
               />
             </motion.div>
           )}

@@ -58,7 +58,7 @@ export default function DocsPage() {
             >
               <p className="text-sm text-muted">
                 <strong>Price comparison</strong> takes a plain-language product name, normalizes it
-                into brand, model and variant, searches Amazon, Flipkart and Myntra in parallel via
+                into brand, model and variant, searches Amazon and Flipkart in parallel via
                 Bright Data collectors, matches the results back to the same product, and returns the
                 lowest verified offer.
               </p>
@@ -164,7 +164,7 @@ export default function DocsPage() {
                 <EnvRow name="BRIGHT_DATA_API_TOKEN" desc="Required. Account Settings → API tokens." />
                 <EnvRow
                   name="BRIGHT_DATA_*_COLLECTOR_ID"
-                  desc="One collector per platform (Amazon, Flipkart, Myntra) from Scraper Studio."
+                  desc="One dataset per platform. Amazon uses the products-search dataset; Flipkart uses the search dataset."
                 />
                 <EnvRow
                   name="BRIGHT_DATA_*_DATASET_ID"
@@ -260,7 +260,7 @@ export default function DocsPage() {
                 <code className="inline">src/components/ui/kit.tsx</code> — search field, segmented
                 control, agent pipeline, metric bar, stat tile, empty and error states — alongside the
                 two motion variants every animated element in the product uses. Platform branding
-                appears only as a thin accent edge so Amazon, Flipkart and Myntra stay recognizable
+                appears only as a thin accent edge so Amazon and Flipkart stay recognizable
                 without fragmenting the interface.
               </p>
               <p className="text-sm text-muted">

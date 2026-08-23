@@ -1,13 +1,32 @@
+/* Scraper rows repeat, so they use the flat material — same
+   borders and specular edge, no backdrop-filter. The blur budget
+   on this screen is spent on the page header eyebrow and any
+   state card, nothing else. */
+
 .scraper-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
-.card.scraper-card {
+.scraper-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-specular);
+  transition:
+    background var(--glass-transition),
+    border-color var(--glass-transition),
+    transform var(--glass-transition);
+}
+.scraper-card:hover {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
 }
 
 .scraper-card__head {
@@ -18,15 +37,31 @@
 .scraper-card__head .badge { margin-left: auto; }
 
 .scraper-card__dot {
+  position: relative;
   width: 8px;
   height: 8px;
   flex: 0 0 auto;
   border-radius: 50%;
 }
+/* Only a live collector pulses. Idle states stay still. */
+.scraper-card__dot--live::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: inherit;
+  opacity: 0;
+  animation: scraper-pulse 2.2s var(--ease-inout) infinite;
+}
+@keyframes scraper-pulse {
+  0% { transform: scale(0.6); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
 
 .scraper-card__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: var(--space-3);
 }
 
@@ -37,7 +72,7 @@
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--warning-soft);
-  border: 1px solid rgba(240, 167, 66, 0.2);
+  border: 1px solid var(--warning-border);
 }
 .scraper-card__errors ul {
   list-style: none;
@@ -46,11 +81,20 @@
   gap: var(--space-1);
 }
 .scraper-card__errors li {
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.55;
   color: var(--warning);
+  overflow-wrap: anywhere;
 }
 
 .spin { animation: spin 900ms linear infinite; }
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+@media (max-width: 420px) {
+  .scraper-card { padding: var(--space-4); }
+  .scraper-card__head { flex-wrap: wrap; }
+  .scraper-card__head .badge { margin-left: 0; }
 }

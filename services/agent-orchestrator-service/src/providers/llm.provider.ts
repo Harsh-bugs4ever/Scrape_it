@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { config } from '../config';
-import { createLogger } from '@deallens/shared-utils';
+import { createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('llm-provider');
 

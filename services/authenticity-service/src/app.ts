@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { authenticityRoutes } from './routes/authenticity.routes';
-import { createErrorHandler, createLogger } from '@deallens/shared-utils';
+import { createErrorHandler, createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('authenticity-service');
 

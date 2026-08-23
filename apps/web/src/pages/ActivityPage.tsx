@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Activity, RefreshCw, Radar } from 'lucide-react';
 import { getScraperHealth } from '../services/api';
 import {
+  describeError,
   EmptyState,
   ErrorState,
   fadeUp,
@@ -71,7 +72,9 @@ export default function ActivityPage() {
         {error && (
           <ErrorState
             title="Telemetry unavailable"
-            description="Could not reach the price comparison service on port 3002. Start the service and refresh to resume monitoring."
+            description="The price comparison service on port 3002 is not answering. Start it with npm run dev:price, then retry."
+            detail={describeError(error).detail}
+            tone="warning"
             onRetry={() => refetch()}
             retryLabel="Retry"
           />
@@ -92,11 +95,15 @@ export default function ActivityPage() {
               return (
                 <motion.article
                   key={scraper.platform}
-                  className="card card-interactive scraper-card"
+                  className="scraper-card"
                   variants={fadeUp}
                 >
                   <div className="scraper-card__head">
-                    <span className="scraper-card__dot" style={{ background: tone.dot }} aria-hidden />
+                    <span
+                      className={`scraper-card__dot${scraper.status === 'running' ? ' scraper-card__dot--live' : ''}`}
+                      style={{ background: tone.dot, color: tone.dot }}
+                      aria-hidden
+                    />
                     <PlatformMark platform={scraper.platform} />
                     <span className={`badge ${tone.badge}`}>{scraper.status}</span>
                   </div>

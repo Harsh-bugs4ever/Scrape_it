@@ -1,4 +1,4 @@
-import { Platform, Product } from '@deallens/shared-types';
+import { Platform, Product } from '@scrapeit/shared-types';
 import { PlatformAdapter } from '../shared/base-adapter';
 import { config } from '../../config';
 
@@ -25,6 +25,56 @@ interface FlipkartRawProduct {
 export class FlipkartAdapter implements PlatformAdapter {
   readonly platformName = Platform.FLIPKART;
 
+  buildSearchUrl(query: string): string {
+    return `https://www.flipkart.com/search?q=${encodeURIComponent(query)}`;
+  }
+
+  getCountry(): string {
+    return 'in';
+  }
+
+  getCurrency(): string {
+    return 'INR';
+  }
+
+  /**
+   * Flipkart is currently gated behind Bright Data's KYC policy for
+   * residential access, so this never runs today — the fetch throws first.
+   * It is kept ready so enabling the platform is a one-line change once
+   * verification clears.
+   */
+  parseSearchHtml(html: string): Product[] {
+    const products: Product[] = [];
+    const blocks = html.split(/<a[^>]+href="\/(?=[^"]*\/p\/)/).slice(1);
+
+    for (const raw of blocks) {
+      const block = raw.slice(0, 8000);
+      const path = block.match(/^([^"]+)"/)?.[1];
+      const title = block.match(/title="([^"]{10,300})"/)?.[1];
+      const priceText = block.match(/₹([\d,]{3,})/)?.[1];
+      if (!path || !title || !priceText) continue;
+
+      const price = parseInt(priceText.replace(/,/g, ''), 10);
+      if (!Number.isFinite(price) || price <= 0) continue;
+
+      products.push({
+        canonicalName: title,
+        brand: title.split(' ')[0] ?? '',
+        model: '',
+        variant: '',
+        platform: Platform.FLIPKART,
+        price,
+        currency: 'INR',
+        url: `https://www.flipkart.com/${path}`,
+        imageUrl: block.match(/src="(https:\/\/rukminim[^"]+)"/)?.[1],
+        availability: !/Sold Out|Out of Stock/i.test(block),
+        scrapedAt: new Date(),
+      });
+    }
+
+    return products;
+  }
+
   getCollectorId(): string {
     return config.brightData.flipkartCollectorId;
   }
@@ -33,8 +83,13 @@ export class FlipkartAdapter implements PlatformAdapter {
     return config.brightData.flipkartDatasetId;
   }
 
-  buildSearchInput(query: string): Array<{ keyword: string }> {
-    return [{ keyword: query }];
+  /**
+   * The Flipkart search dataset (gd_mj85tmhylhmbazp6h) discovers by search
+   * URL rather than by keyword, so the product name is encoded into a real
+   * Flipkart search query string.
+   */
+  buildSearchInput(query: string): Array<Record<string, unknown>> {
+    return [{ url: `https://www.flipkart.com/search?q=${encodeURIComponent(query)}` }];
   }
 
   mapToProducts(rawData: unknown[]): Product[] {

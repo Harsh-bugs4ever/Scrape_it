@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { validate } from '@deallens/shared-utils';
+import { validate } from '@scrapeit/shared-utils';
 import { comparisonSearchSchema } from '../validation/schemas';
 import { searchAndCompare, getComparisonById } from '../services/comparison.service';
-import { NotFoundError } from '@deallens/shared-utils';
+import { NotFoundError } from '@scrapeit/shared-utils';
 
 export async function searchProducts(req: Request, res: Response, next: NextFunction) {
   try {

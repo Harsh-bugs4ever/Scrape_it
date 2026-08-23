@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
-import { Product } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { Product } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 import { config } from '../config';
 
 const logger = createLogger('product-matching');

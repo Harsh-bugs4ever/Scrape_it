@@ -1,4 +1,4 @@
-import { Platform, Product } from '@deallens/shared-types';
+import { Platform, Product } from '@scrapeit/shared-types';
 import { PlatformAdapter } from '../shared/base-adapter';
 import { config } from '../../config';
 
@@ -21,8 +21,105 @@ interface AmazonRawProduct {
   rating?: number;
 }
 
+export interface MarketplaceConfig {
+  platform: Platform;
+  domain: string;
+  /** ISO country code for the Web Unlocker exit node. */
+  country: string;
+  currency: string;
+}
+
+/** Every Amazon marketplace this app can reach. Each is scraped through an
+ *  exit node in that country, which is what makes the store return local
+ *  pricing and local availability rather than the requester's region. */
+export const AMAZON_MARKETPLACES: MarketplaceConfig[] = [
+  { platform: Platform.AMAZON, domain: 'www.amazon.in', country: 'in', currency: 'INR' },
+  { platform: Platform.AMAZON_US, domain: 'www.amazon.com', country: 'us', currency: 'USD' },
+  { platform: Platform.AMAZON_UK, domain: 'www.amazon.co.uk', country: 'gb', currency: 'GBP' },
+  { platform: Platform.AMAZON_DE, domain: 'www.amazon.de', country: 'de', currency: 'EUR' },
+  { platform: Platform.AMAZON_AE, domain: 'www.amazon.ae', country: 'ae', currency: 'AED' },
+];
+
+/** Amazon serves search results server-side, so raw HTML from the Web
+ *  Unlocker zone already contains every product — no JS execution needed. */
 export class AmazonAdapter implements PlatformAdapter {
-  readonly platformName = Platform.AMAZON;
+  readonly platformName: string;
+  private marketplace: MarketplaceConfig;
+
+  constructor(marketplace: MarketplaceConfig = AMAZON_MARKETPLACES[0]) {
+    this.marketplace = marketplace;
+    this.platformName = marketplace.platform;
+  }
+
+  buildSearchUrl(query: string): string {
+    return `https://${this.marketplace.domain}/s?k=${encodeURIComponent(query)}`;
+  }
+
+  getCountry(): string {
+    return this.marketplace.country;
+  }
+
+  getCurrency(): string {
+    return this.marketplace.currency;
+  }
+
+  /**
+   * Each result is a block keyed by `data-asin`. We split on that boundary and
+   * pull title, price, image and link out of each block independently, so one
+   * malformed card cannot take down the whole parse.
+   */
+  parseSearchHtml(html: string): Product[] {
+    const products: Product[] = [];
+    const blocks = html.split(/data-asin="/).slice(1);
+
+    for (const raw of blocks) {
+      const asinMatch = raw.match(/^([A-Z0-9]{10})"/);
+      if (!asinMatch) continue;
+      const asin = asinMatch[1];
+
+      // Skip sponsored placements — they are ads, not search relevance.
+      if (/AdHolder|puis-sponsored-label/.test(raw.slice(0, 4000))) continue;
+
+      const block = raw.slice(0, 12000);
+
+      const priceMatch = block.match(/a-price-whole">([\d.,]+)/);
+      if (!priceMatch) continue;
+      // amazon.de groups thousands with '.', everywhere else uses ','.
+      const price = parseInt(priceMatch[1].replace(/[.,]/g, ''), 10);
+      if (!Number.isFinite(price) || price <= 0) continue;
+
+      // The product image's alt text carries the cleanest full title.
+      const title =
+        block.match(/class="s-image"[^>]*alt="([^"]{12,300})"/)?.[1] ??
+        block.match(/<h2[^>]*>[\s\S]{0,400}?<span[^>]*>([^<]{12,300})<\/span>/)?.[1];
+      if (!title) continue;
+
+      const decoded = decodeEntities(title).trim();
+      // Amazon injects interstitial rows that carry a price but no product.
+      if (/^Check each product page/i.test(decoded)) continue;
+
+      const imageUrl = block.match(/class="s-image"[^>]*src="([^"]+)"/)?.[1];
+      const outOfStock = /Currently unavailable|Out of stock/i.test(block);
+
+      products.push({
+        canonicalName: decoded,
+        brand: decoded.split(' ')[0] ?? '',
+        model: '',
+        variant: '',
+        platform: this.marketplace.platform,
+        price,
+        currency: this.marketplace.currency,
+        url: `https://${this.marketplace.domain}/dp/${asin}`,
+        imageUrl,
+        availability: !outOfStock,
+        scrapedAt: new Date(),
+      });
+    }
+
+    return products;
+  }
+
+  /* ── Datasets API path — unused while the account runs on Web Unlocker ── */
 
   getCollectorId(): string {
     return config.brightData.amazonCollectorId;
@@ -32,8 +129,8 @@ export class AmazonAdapter implements PlatformAdapter {
     return config.brightData.amazonDatasetId;
   }
 
-  buildSearchInput(query: string): Array<{ keyword: string }> {
-    return [{ keyword: query }];
+  buildSearchInput(query: string): Array<Record<string, unknown>> {
+    return [{ keyword: query, url: `https://${this.marketplace.domain}`, pages_to_search: 1 }];
   }
 
   mapToProducts(rawData: unknown[]): Product[] {
@@ -48,45 +145,35 @@ export class AmazonAdapter implements PlatformAdapter {
 
     return {
       canonicalName: title,
-      brand: item.brand || this.extractBrand(title),
-      model: this.extractModel(title),
-      variant: this.extractVariant(title),
-      platform: Platform.AMAZON,
+      brand: item.brand || title.split(' ')[0] || '',
+      model: '',
+      variant: '',
+      platform: this.marketplace.platform,
       price,
-      currency: item.currency || 'INR',
-      url: item.url || item.link || '',
-      imageUrl: item.image || (item.images && item.images[0]) || undefined,
-      availability: item.in_stock !== false && item.availability !== 'Out of Stock',
+      currency: item.currency || this.marketplace.currency,
+      url: item.url || item.link || (item.asin ? `https://${this.marketplace.domain}/dp/${item.asin}` : ''),
+      imageUrl: item.image || item.images?.[0],
+      availability: item.in_stock ?? !/unavailable|out of stock/i.test(item.availability || ''),
       sellerName: item.seller_name,
       scrapedAt: new Date(),
     };
   }
 
-  private extractPrice(raw: number | string | undefined): number {
-    if (typeof raw === 'number') return raw;
-    if (typeof raw === 'string') {
-      const cleaned = raw.replace(/[₹$,\s]/g, '');
-      const parsed = parseFloat(cleaned);
-      return isNaN(parsed) ? 0 : parsed;
-    }
-    return 0;
+  private extractPrice(value: number | string | undefined): number {
+    if (typeof value === 'number') return value;
+    if (!value) return 0;
+    const digits = String(value).replace(/[^\d.]/g, '');
+    const parsed = parseFloat(digits);
+    return Number.isFinite(parsed) ? parsed : 0;
   }
+}
 
-  private extractBrand(title: string): string {
-    const words = title.split(' ');
-    return words[0] || '';
-  }
-
-  private extractModel(title: string): string {
-    // Best-effort extraction; product matching service handles normalization
-    const match = title.match(/(?:iPhone|Galaxy|Pixel|OnePlus|Redmi)\s*[\w\s+]*/i);
-    return match ? match[0].trim() : title.split(' ').slice(0, 4).join(' ');
-  }
-
-  private extractVariant(title: string): string {
-    const storageMatch = title.match(/\d+\s*(?:GB|TB)/i);
-    const colorMatch = title.match(/\(([^)]+)\)/);
-    const parts = [storageMatch?.[0], colorMatch?.[1]].filter(Boolean);
-    return parts.join(' ');
-  }
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ');
 }

@@ -5,7 +5,7 @@
   min-height: 100vh;
   width: 100%;
   padding: 6px;
-  background: var(--bg);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,8 +22,8 @@
   width: 100%;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--glass-2-border);
+  box-shadow: var(--glass-lift-focal);
 }
 
 @media (min-width: 768px) { .scrape-hero__card { border-radius: 2.5rem; } }
@@ -40,7 +40,7 @@
   object-fit: cover;
   object-position: center;
   transform: scale(1.05);
-  filter: brightness(0.45) contrast(1.25) saturate(0.5);
+  filter: brightness(1.08) contrast(0.94) saturate(0.72);
 }
 
 /* ─── Dark overlays ─── */
@@ -50,10 +50,10 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    var(--bg) 0%,
-    rgba(11, 15, 25, 0.80) 40%,
-    rgba(11, 15, 25, 0.75) 65%,
-    rgba(11, 15, 25, 0.80) 100%
+    rgba(232, 236, 245, 0.94) 0%,
+    rgba(238, 241, 249, 0.80) 40%,
+    rgba(240, 243, 250, 0.74) 65%,
+    rgba(232, 236, 245, 0.86) 100%
   );
 }
 
@@ -63,9 +63,9 @@
   inset: 0;
   background: radial-gradient(
     ellipse at top,
-    rgba(8, 145, 178, 0.15) 0%,
-    transparent 50%,
-    rgba(0, 0, 0, 0.80) 100%
+    rgba(20, 184, 166, 0.22) 0%,
+    transparent 52%,
+    rgba(232, 236, 245, 0.72) 100%
   );
 }
 
@@ -75,7 +75,7 @@
   position: absolute;
   inset: 0;
   opacity: 0.08;
-  background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0);
+  background-image: radial-gradient(circle at 1px 1px, rgba(15,23,42,0.35) 1px, transparent 0);
   background-size: 24px 24px;
 }
 
@@ -114,12 +114,12 @@
   align-items: center;
   gap: 8px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(0, 207, 255, 0.25);
-  background: rgba(8, 51, 68, 0.40);
+  border: 1px solid var(--accent-ring);
+  background: rgba(255, 255, 255, 0.62);
   padding: 5px 14px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: rgba(0, 207, 255, 0.85);
+  color: var(--accent-deep);
   backdrop-filter: blur(4px);
   margin-bottom: 16px;
 }
@@ -127,7 +127,7 @@
 .scrape-hero__badge-icon {
   width: 14px;
   height: 14px;
-  color: rgba(0, 207, 255, 0.9);
+  color: var(--accent-deep);
 }
 
 /* Title */
@@ -136,7 +136,7 @@
   letter-spacing: -0.04em;
   line-height: 0.9;
   font-size: 15vw;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 55%, var(--secondary-hover) 100%);
+  background: linear-gradient(135deg, #4fd1c5 0%, #f5b544 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -155,7 +155,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(0, 207, 255, 0.85);
+  color: var(--accent-deep);
 }
 
 @media (min-width: 768px) { .scrape-hero__subtitle { font-size: 1rem; } }
@@ -178,7 +178,7 @@
   line-height: 1.68;
   letter-spacing: -0.01em;
   max-width: 520px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  text-shadow: none;
 }
 
 @media (min-width: 768px) { 
@@ -227,7 +227,7 @@
 .scrape-hero__cta:hover {
   background: var(--primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 0 24px rgba(0, 207, 255, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 30px -10px rgba(13, 148, 136, 0.55);
 }
 
 .scrape-hero__cta:active {
@@ -242,7 +242,7 @@
   left: -100%;
   width: 60%;
   height: 100%;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%);
   transform: skewX(-20deg);
   transition: left 0.5s ease;
 }
@@ -273,8 +273,8 @@
   align-items: center;
   gap: 12px;
   border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--glass-2-border);
   padding: 8px 18px;
   backdrop-filter: blur(12px);
 }
@@ -282,7 +282,7 @@
 .scrape-hero__platforms-label {
   font-size: 0.6875rem;
   font-weight: 500;
-  color: rgba(160, 160, 180, 0.7);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -295,18 +295,18 @@
 .scrape-hero__logo-text {
   font-size: 0.75rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--text-secondary);
   letter-spacing: 0.02em;
   transition: color 0.25s ease;
 }
 
 .scrape-hero__logo-text:hover {
-  color: rgba(0, 207, 255, 0.9);
+  color: var(--accent-deep);
 }
 
 .scrape-hero__logo-divider {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--border-strong);
 }
 
 /* ─── Responsive ─── */

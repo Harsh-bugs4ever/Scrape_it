@@ -1,10 +1,10 @@
-import { AgentIntent } from '@deallens/shared-types';
+import { AgentIntent } from '@scrapeit/shared-types';
 import { callLLM } from '../providers/llm.provider';
-import { createLogger } from '@deallens/shared-utils';
+import { createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('intent-classifier');
 
-const SYSTEM_PROMPT = `You are an intent classifier for DealLens, a product intelligence platform.
+const SYSTEM_PROMPT = `You are an intent classifier for ScrapeIT, a product intelligence platform.
 
 Classify the user's query into one of these intents:
 - "price_comparison": User wants to compare prices of a product across platforms
@@ -20,7 +20,7 @@ Return JSON:
   "productQuery": "extracted product name if applicable",
   "sellerName": "extracted seller name if applicable",
   "productUrl": "extracted URL if applicable",
-  "platform": "amazon" | "flipkart" | "myntra" | null,
+  "platform": "amazon" | "flipkart" | null,
   "reasoning": "brief explanation of classification"
 }
 

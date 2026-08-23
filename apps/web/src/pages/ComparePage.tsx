@@ -4,7 +4,16 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
 import { IndianRupee } from 'lucide-react';
 import { searchComparison } from '../services/api';
-import { AgentPipeline, Chips, ErrorState, fadeUp, PageHeader, PageShell, SearchField } from '../components/ui/kit';
+import {
+  AgentTrace,
+  Chips,
+  describeError,
+  ErrorState,
+  fadeUp,
+  PageHeader,
+  PageShell,
+  SearchField,
+} from '../components/ui/kit';
 
 const SUGGESTIONS = [
   'iPhone 17 Pro 256GB',
@@ -15,12 +24,13 @@ const SUGGESTIONS = [
 
 const PIPELINE_STEPS = [
   'Understanding your product',
-  'Searching Amazon',
-  'Searching Flipkart',
-  'Searching Myntra',
+  'Routing through India',
+  'Routing through the United States',
+  'Routing through the United Kingdom',
+  'Routing through Germany',
+  'Routing through the UAE',
   'Matching product variants',
   'Comparing prices',
-  'Finding the best offer',
 ];
 
 export default function ComparePage() {
@@ -46,7 +56,7 @@ export default function ComparePage() {
           eyebrow="Price comparison"
           eyebrowIcon={<IndianRupee size={12} strokeWidth={2.6} />}
           title="Find the lowest price, everywhere at once"
-          subtitle="Name a product and the agent searches Amazon, Flipkart and Myntra in parallel, matches the right variant, and surfaces the best offer."
+          subtitle="Name a product and the agent scrapes Amazon storefronts in five countries in parallel — through residential exit nodes in each — so you see what the same product actually costs worldwide."
         />
 
         <motion.div variants={fadeUp}>
@@ -67,7 +77,7 @@ export default function ComparePage() {
         <AnimatePresence mode="wait">
           {mutation.isPending && (
             <motion.div key="pipeline" variants={fadeUp} initial="initial" animate="animate" exit="exit">
-              <AgentPipeline title="Agent at work" steps={PIPELINE_STEPS} />
+              <AgentTrace title="agent · price comparison" steps={PIPELINE_STEPS} />
             </motion.div>
           )}
 
@@ -75,11 +85,15 @@ export default function ComparePage() {
             <motion.div key="error" initial="initial" animate="animate" exit="exit">
               <ErrorState
                 title="Comparison failed"
-                description={
-                  (mutation.error as Error)?.message ||
-                  'The comparison service did not respond. Check that it is running, then try again.'
+                description={describeError(mutation.error).message}
+                detail={describeError(mutation.error).detail}
+                onRetry={() => (query.trim().length >= 2 ? run(query) : mutation.reset())}
+                retryLabel="Retry comparison"
+                secondaryAction={
+                  <button type="button" className="btn btn-secondary" onClick={() => mutation.reset()}>
+                    Start over
+                  </button>
                 }
-                onRetry={() => mutation.reset()}
               />
             </motion.div>
           )}

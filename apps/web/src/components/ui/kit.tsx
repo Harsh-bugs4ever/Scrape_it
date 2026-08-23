@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { AlertTriangle, ArrowLeft, Check, Search } from 'lucide-react';
+import LiquidGlassCard from './LiquidGlassCard';
 import { getPlatform } from '../../lib/platforms';
 import './kit.css';
 
@@ -221,70 +222,130 @@ export function PlatformMark({ platform }: { platform: string }) {
   return (
     <span className="platform-mark" style={{ ['--platform-accent' as string]: meta.accent }}>
       <span className="platform-mark__badge" aria-hidden>
-        <span className="platform-mark__glyph">{meta.label.charAt(0)}</span>
+        <span className="platform-mark__glyph">{meta.flag ?? meta.label.charAt(0)}</span>
       </span>
-      <span className="platform-mark__label">{meta.label}</span>
+      <span className="platform-mark__text">
+        <span className="platform-mark__label">{meta.label}</span>
+        {meta.region && <span className="platform-mark__region">{meta.region}</span>}
+      </span>
     </span>
   );
 }
 
-/* ── Agent pipeline ──────────────────────────────────────── */
-export function AgentPipeline({
+/* ============================================================
+   Agent trace
+   ------------------------------------------------------------
+   HONESTY NOTE — read before changing this component.
+
+   The backend has no streaming channel. Every service is plain
+   request/response (grep: no SSE, no WebSocket, no res.write
+   anywhere in services/). So step *progression* here is driven
+   by optimistic client-side timers, not by real agent events.
+
+   What IS real: the elapsed clock. It is measured from the
+   moment the request was fired, so the wall-clock time on
+   screen is the true duration of the in-flight call.
+
+   Two rules follow, and the UI obeys both:
+     1. No fabricated telemetry. No invented node counts, byte
+        sizes or per-platform latencies — we do not have them.
+     2. The panel never claims to be live. The footer says the
+        steps are the expected sequence.
+
+   If the orchestrator ever gains SSE, replace the timer in the
+   effect below with the event stream and delete this note.
+   ============================================================ */
+export function AgentTrace({
   title,
   steps,
-  stepDuration = 1400,
+  stepDuration = 2200,
 }: {
   title: string;
   steps: string[];
   stepDuration?: number;
 }) {
   const [index, setIndex] = useState(0);
-  const reduced = useReducedMotion();
+  const [elapsed, setElapsed] = useState(0);
+  const startedAt = useRef(Date.now());
+  // Real measured time at which each step became active.
+  const stepStarts = useRef<number[]>([0]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      // Hold on the final step until the real request resolves.
-      setIndex((i) => Math.min(i + 1, steps.length - 1));
+    const started = startedAt.current;
+
+    const tick = window.setInterval(() => {
+      setElapsed((Date.now() - started) / 1000);
+    }, 100);
+
+    // Optimistic advance — holds on the final step until the
+    // actual request resolves and this component unmounts.
+    const advance = window.setInterval(() => {
+      setIndex((i) => {
+        const next = Math.min(i + 1, steps.length - 1);
+        if (next !== i) stepStarts.current[next] = (Date.now() - started) / 1000;
+        return next;
+      });
     }, stepDuration);
-    return () => window.clearInterval(timer);
+
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(advance);
+    };
   }, [steps.length, stepDuration]);
 
-  const progress = ((index + 1) / steps.length) * 100;
-
   return (
-    <div className="card pipeline" role="status" aria-live="polite">
-      <div className="pipeline__head">
-        <span className="pipeline__pulse" aria-hidden />
-        <div className="stack-2">
-          <h2 className="heading-4">{title}</h2>
-          <p className="text-xs text-dim">{steps[index]}</p>
-        </div>
+    <LiquidGlassCard
+      blurIntensity="md"
+      shadowIntensity="sm"
+      glowIntensity="sm"
+      borderRadius="16px"
+      distort={false}
+      className="agent-trace"
+      // Reserve the full height up front so no line landing causes reflow.
+      style={{ ['--trace-height' as string]: `${steps.length * 34 + 16}px` }}
+    >
+      <div role="status" aria-live="polite">
+      <div className="agent-trace__bar">
+        <span className="agent-trace__dot" aria-hidden />
+        <span className="agent-trace__title">{title}</span>
+        <span className="agent-trace__clock numeral">{elapsed.toFixed(1)}s</span>
       </div>
 
-      <div className="pipeline__track">
-        <motion.div
-          className="pipeline__bar"
-          initial={{ width: '4%' }}
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: reduced ? 0 : 0.6, ease: EASE }}
-        />
-      </div>
-
-      <ol className="pipeline__steps">
+      <div className="agent-trace__body">
         {steps.map((step, i) => {
-          const state = i < index ? 'done' : i === index ? 'active' : 'idle';
+          if (i > index) return null;
+          const state = i < index ? 'done' : 'active';
+          const at = stepStarts.current[i] ?? 0;
+
           return (
-            <li key={step} className={`pipeline__step pipeline__step--${state}`}>
-              <span className="pipeline__dot" aria-hidden>
-                {state === 'done' && <Check size={11} strokeWidth={3} />}
-                {state === 'active' && <span className="pipeline__spinner" />}
+            <motion.div
+              key={step}
+              className={`agent-trace__line agent-trace__line--${state}`}
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.28, ease: EASE }}
+            >
+              <span className="agent-trace__glyph" aria-hidden>
+                {state === 'done' ? (
+                  <Check size={12} strokeWidth={3} />
+                ) : (
+                  <span className="agent-trace__spinner" />
+                )}
               </span>
-              {step}
-            </li>
+              <span className="agent-trace__label">{step}</span>
+              <span className="agent-trace__elapsed numeral">
+                {state === 'done' ? `${at.toFixed(1)}s` : '···'}
+              </span>
+            </motion.div>
           );
         })}
-      </ol>
-    </div>
+      </div>
+
+      <p className="agent-trace__foot">
+        Expected sequence · elapsed time measured client-side
+      </p>
+      </div>
+    </LiquidGlassCard>
   );
 }
 
@@ -312,33 +373,69 @@ export function EmptyState({
   );
 }
 
+/* Every failure path gets this: an icon, plain language, a way
+   out, and the raw error tucked into a secondary detail block
+   rather than dumped on screen as the headline. */
 export function ErrorState({
   title = 'Something went wrong',
   description,
+  detail,
+  tone = 'danger',
   onRetry,
   retryLabel = 'Try again',
+  secondaryAction,
 }: {
   title?: string;
   description: string;
+  detail?: string;
+  tone?: 'danger' | 'warning';
   onRetry?: () => void;
   retryLabel?: string;
+  secondaryAction?: ReactNode;
 }) {
   return (
     <motion.div className="card state-block" variants={fadeUp} role="alert">
-      <span className="state-block__icon state-block__icon--danger" aria-hidden>
+      <span className={`state-block__icon state-block__icon--${tone}`} aria-hidden>
         <AlertTriangle size={22} />
       </span>
       <h2 className="heading-4">{title}</h2>
       <p className="state-block__desc">{description}</p>
-      {onRetry && (
+      {detail && <p className="state-block__detail">{detail}</p>}
+      {(onRetry || secondaryAction) && (
         <div className="state-block__actions">
-          <button type="button" className="btn btn-secondary" onClick={onRetry}>
-            {retryLabel}
-          </button>
+          {onRetry && (
+            <button type="button" className="btn btn-primary" onClick={onRetry}>
+              {retryLabel}
+            </button>
+          )}
+          {secondaryAction}
         </div>
       )}
     </motion.div>
   );
+}
+
+/* Turns any thrown value into something a judge can read.
+   Network failures are the common case and deserve real words. */
+export function describeError(error: unknown): { message: string; detail?: string } {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+
+  if (/Network Error|ERR_NETWORK|ECONNREFUSED|Failed to fetch/i.test(raw)) {
+    return {
+      message: 'The service is not reachable. Check that it is running, then retry.',
+      detail: raw,
+    };
+  }
+  if (/timeout|ETIMEDOUT/i.test(raw)) {
+    return {
+      message: 'The request took too long to come back. Scrapes can run 30 seconds or more.',
+      detail: raw,
+    };
+  }
+  if (/404/.test(raw)) {
+    return { message: 'That record no longer exists. Run a fresh search.', detail: raw };
+  }
+  return { message: 'The request could not be completed.', detail: raw || undefined };
 }
 
 /* ── Metric bar ──────────────────────────────────────────── */

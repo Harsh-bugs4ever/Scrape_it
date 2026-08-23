@@ -1,4 +1,4 @@
-# DealLens — Trust Score Methodology & Safety Guidelines
+# ScrapeIT — Trust Score Methodology & Safety Guidelines
 
 **Methodology Version:** `1.0.0`
 

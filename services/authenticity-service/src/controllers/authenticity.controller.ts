@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
-import { validate, z } from '@deallens/shared-utils';
-import { Platform } from '@deallens/shared-types';
+import { validate, z } from '@scrapeit/shared-utils';
+import { Platform } from '@scrapeit/shared-types';
 import {
   analyzeSellerTrust,
   analyzeProductTrust,
   getTrustAnalysisById,
 } from '../services/authenticity.service';
-import { NotFoundError } from '@deallens/shared-utils';
+import { NotFoundError } from '@scrapeit/shared-utils';
 
 const sellerTrustSchema = z.object({
   sellerName: z.string().min(1).max(200),

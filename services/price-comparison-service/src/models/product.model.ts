@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { Platform } from '@deallens/shared-types';
+import { Platform } from '@scrapeit/shared-types';
 
 export interface IProduct {
   canonicalName: string;

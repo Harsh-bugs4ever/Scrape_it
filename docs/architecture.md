@@ -1,8 +1,8 @@
-# DealLens — Architecture Documentation
+# ScrapeIT — Architecture Documentation
 
 ## 1. System Overview
 
-DealLens is an AI-powered e-commerce product intelligence platform featuring two primary services:
+ScrapeIT is an AI-powered e-commerce product intelligence platform featuring two primary services:
 1. **Product Price Comparison Service** (Multi-platform scraping, product matching, lowest price recommendation)
 2. **Seller/Product Authenticity Analysis Service** (Review sentiment classification, fake/repetitive review pattern detection, deterministic trust scoring)
 
@@ -59,7 +59,7 @@ The system is coordinated via an **Agent Orchestrator Service** acting as an int
 
 ### B. Price Comparison Service (`services/price-comparison-service`)
 - **Port:** 3002
-- **Supported Platforms:** Amazon, Flipkart, Myntra
+- **Supported Platforms:** Amazon, Flipkart
 - **Core Pipeline:**
   1. Product Query Normalization (extracting canonical title, brand, model, storage/color variants).
   2. Multi-platform asynchronous/synchronous scraping via Bright Data.

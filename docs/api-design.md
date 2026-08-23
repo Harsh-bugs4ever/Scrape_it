@@ -1,4 +1,4 @@
-# DealLens — API Design & Contracts
+# ScrapeIT — API Design & Contracts
 
 ## 1. Agent Orchestrator Gateway (Port: 3001)
 
@@ -48,7 +48,7 @@ Receives natural language user queries, determines intent, and delegates to the 
         "scrapedAt": "2026-08-21T06:20:00.000Z"
       },
       {
-        "platform": "myntra",
+        "platform": "flipkart",
         "product": null,
         "status": "not_found",
         "scrapedAt": "2026-08-21T06:20:00.000Z"
@@ -77,7 +77,7 @@ Direct multi-platform search without natural language intent parsing.
 ```json
 {
   "query": "iPhone 17 Pro 256GB",
-  "platforms": ["amazon", "flipkart", "myntra"]
+  "platforms": ["amazon", "flipkart"]
 }
 ```
 

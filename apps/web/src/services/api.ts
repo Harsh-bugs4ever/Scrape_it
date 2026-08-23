@@ -36,6 +36,14 @@ export async function analyzeProduct(productUrl: string, platform?: string) {
   return data;
 }
 
+// Fetch a stored trust analysis by id. The GET route returns the raw
+// persisted document, whose shape differs from the POST response — callers
+// normalize it (see normalizeTrustAnalysis in TrustResultsPage).
+export async function getTrustAnalysis(id: string) {
+  const { data } = await authApi.get(`/api/authenticity/${id}`);
+  return data;
+}
+
 // Scraper health
 export async function getScraperHealth() {
   const { data } = await priceApi.get('/api/scraper/health');

@@ -1,4 +1,4 @@
-import { createLogger } from '@deallens/shared-utils';
+import { createLogger } from '@scrapeit/shared-utils';
 import { config } from '../config';
 
 const logger = createLogger('comparison-workflow');

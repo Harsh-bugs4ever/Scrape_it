@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { validate, z } from '@deallens/shared-utils';
+import { validate, z } from '@scrapeit/shared-utils';
 import { processAgentQuery } from '../agent/agent';
 
 const agentQuerySchema = z.object({

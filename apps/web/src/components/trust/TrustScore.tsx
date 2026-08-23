@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { animate, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check } from 'lucide-react';
+import LiquidGlassCard from '../ui/LiquidGlassCard';
 import { EASE, fadeUp } from '../ui/kit';
 import './trust.css';
 
@@ -45,7 +47,7 @@ export const TRUST_STATUS: Record<TrustStatus, StatusMeta> = {
     label: 'Insufficient evidence',
     description: 'Not enough review data was available to reach a confident conclusion.',
     tone: 'var(--text-secondary)',
-    glow: 'rgba(255, 255, 255, 0.05)',
+    glow: 'rgba(255, 255, 255, 0.06)',
     badge: 'badge-neutral',
   },
 };
@@ -70,64 +72,81 @@ export function TrustScoreHero({
   const clamped = Math.max(0, Math.min(100, score));
   const offset = circumference - (clamped / 100) * circumference;
 
+  const [display, setDisplay] = useState(reduced ? clamped : 0);
+  useEffect(() => {
+    if (reduced) {
+      setDisplay(clamped);
+      return;
+    }
+    const controls = animate(0, clamped, {
+      duration: 1.1,
+      delay: 0.2,
+      ease: EASE,
+      onUpdate: (v) => setDisplay(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [clamped, reduced]);
+
   return (
-    <motion.section
-      className="card score-hero"
-      variants={fadeUp}
-      style={{ ['--score-tone' as string]: info.tone, ['--score-glow' as string]: info.glow }}
-      aria-label={`Trust score ${clamped} out of 100 — ${info.label}`}
-    >
-      <div className="score-ring">
-        <svg viewBox="0 0 172 172" aria-hidden>
-          <circle cx="86" cy="86" r={radius} fill="none" stroke="var(--surface-elevated)" strokeWidth="8" />
-          <motion.circle
-            cx="86"
-            cy="86"
-            r={radius}
-            fill="none"
-            stroke={info.tone}
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset: offset }}
-            transition={{ duration: reduced ? 0 : 1.1, ease: EASE, delay: 0.2 }}
-          />
-        </svg>
-        <div className="score-ring__readout">
-          <CountUp value={clamped} className="score-ring__value numeral" />
-          <span className="score-ring__max">OUT OF 100</span>
+    <motion.div variants={fadeUp}>
+      <LiquidGlassCard
+        blurIntensity="xl"
+        shadowIntensity="md"
+        glowIntensity="md"
+        borderRadius="24px"
+        distort={false}
+      >
+        <div
+          className="score-hero"
+          style={{ ['--score-tone' as string]: info.tone, ['--score-glow' as string]: info.glow }}
+          aria-label={`Trust score ${clamped} out of 100 — ${info.label}`}
+        >
+          <div className="score-ring">
+            <svg viewBox="0 0 172 172" aria-hidden>
+              <circle
+                cx="86"
+                cy="86"
+                r={radius}
+                fill="none"
+                stroke="rgba(15,23,42,0.10)"
+                strokeWidth="8"
+              />
+              <motion.circle
+                cx="86"
+                cy="86"
+                r={radius}
+                fill="none"
+                stroke={info.tone}
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                initial={{ strokeDashoffset: circumference }}
+                animate={{ strokeDashoffset: offset }}
+                transition={{ duration: reduced ? 0 : 1.1, ease: EASE, delay: 0.2 }}
+              />
+            </svg>
+            <div className="score-ring__readout">
+              <span className="score-ring__value numeral">{display}</span>
+              <span className="score-ring__max numeral">/ 100</span>
+            </div>
+          </div>
+
+          <div className="score-hero__body">
+            <span className="caption">Trust score</span>
+            <h2 className="score-hero__verdict" style={{ color: info.tone }}>
+              {info.label}
+            </h2>
+            <p className="score-hero__desc">{info.description}</p>
+            {meta && <p className="text-xs text-dim">{meta}</p>}
+          </div>
         </div>
-      </div>
-
-      <div className="score-hero__body">
-        <span className="caption">Trust score</span>
-        <h2 className="score-hero__verdict" style={{ color: info.tone }}>
-          {info.label}
-        </h2>
-        <p className="score-hero__desc">{info.description}</p>
-        {meta && <p className="text-xs text-dim">{meta}</p>}
-      </div>
-    </motion.section>
+      </LiquidGlassCard>
+    </motion.div>
   );
 }
 
-/* Numbers that matter animate up to their value once. */
-function CountUp({ value, className }: { value: number; className?: string }) {
-  const reduced = useReducedMotion();
-  if (reduced) return <span className={className}>{value}</span>;
-  return (
-    <motion.span
-      className={className}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.35, ease: EASE }}
-    >
-      {value}
-    </motion.span>
-  );
-}
-
+/* Signals as icon-led glass pills, not a bare list. The rows repeat, so
+   they carry the material without a per-row backdrop-filter. */
 export function SignalCard({
   variant,
   title,
@@ -141,25 +160,38 @@ export function SignalCard({
   const Icon = variant === 'positive' ? Check : AlertTriangle;
 
   return (
-    <motion.div
-      className="card signal-card"
-      variants={fadeUp}
-      style={{ ['--signal-tone' as string]: tone }}
-    >
-      <div className="signal-card__head">
-        <h3 className="heading-4">{title}</h3>
-        <span className={`badge ${variant === 'positive' ? 'badge-success' : 'badge-warning'}`}>
-          {signals.length}
-        </span>
-      </div>
-      <ul className="signal-card__list">
-        {signals.map((signal) => (
-          <li key={signal} className="signal-item">
-            <Icon className="signal-item__icon" size={14} strokeWidth={2.6} />
-            <span>{signal}</span>
-          </li>
-        ))}
-      </ul>
+    <motion.div variants={fadeUp} style={{ display: 'flex' }}>
+      <LiquidGlassCard
+        blurIntensity="lg"
+        shadowIntensity="sm"
+        glowIntensity="sm"
+        borderRadius="16px"
+        distort={false}
+        style={{ width: '100%' }}
+      >
+        <div className="signal-card" style={{ ['--signal-tone' as string]: tone }}>
+          <div className="signal-card__head">
+            <h3 className="heading-4">{title}</h3>
+            <span className={`badge ${variant === 'positive' ? 'badge-success' : 'badge-warning'}`}>
+              <span className="numeral">{signals.length}</span>
+            </span>
+          </div>
+          <ul className="signal-card__list">
+            {signals.map((signal, i) => (
+              <motion.li
+                key={signal}
+                className="signal-pill"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.32, delay: 0.05 * i, ease: EASE }}
+              >
+                <Icon className="signal-pill__icon" size={13} strokeWidth={2.8} />
+                <span>{signal}</span>
+              </motion.li>
+            ))}
+          </ul>
+        </div>
+      </LiquidGlassCard>
     </motion.div>
   );
 }

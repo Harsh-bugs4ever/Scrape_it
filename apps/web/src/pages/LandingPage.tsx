@@ -7,12 +7,7 @@ import {
   CheckCircle2, 
   Cpu, 
   Sparkles,
-  Bot,
-  Search,
-  Lock,
-  ArrowRight,
-  Zap,
-  Layers
+  ArrowRight
 } from 'lucide-react';
 import HeroSection from '../components/hero/HeroSection';
 import { OrbitalIcon } from '../components/ui/OrbitalIcon';
@@ -67,7 +62,7 @@ export default function LandingPage() {
               <div className="card-body">
                 <h3 className="card-title">Price Comparison</h3>
                 <p className="card-desc">
-                  Search any product name. Our AI agent automatically searches Amazon, Flipkart &amp; Myntra,
+                  Search any product name. Our AI agent automatically searches Amazon &amp; Flipkart,
                   matches products intelligently, and finds the lowest price.
                 </p>
 
@@ -185,115 +180,6 @@ export default function LandingPage() {
               </div>
             </motion.div>
           </motion.div>
-        </div>
-      </section>
-
-      {/* ─── 2. Microservice Architecture Section ─── */}
-      <section className="arch-section">
-        {/* Ambient background glow */}
-        <div className="section-ambient-glow section-ambient-glow--purple" />
-
-        <div className="container">
-          <motion.div className="arch-header" variants={fadeUp}>
-            <span className="section-badge section-badge--purple">
-              <Layers size={13} className="section-badge__icon" />
-              System Design
-            </span>
-            <h2 className="section-title">
-              Microservice <span className="title-gradient title-gradient--purple">Architecture</span>
-            </h2>
-            <p className="section-subtitle">
-              Clean separation of concerns with independently deployable, specialized microservices communicating via low-latency HTTP contracts.
-            </p>
-          </motion.div>
-
-          {/* Architecture Pipeline Flow Container */}
-          <div className="arch-pipeline-container">
-            {/* Flow Connecting Line */}
-            <div className="arch-pipeline-track">
-              <div className="arch-pipeline-pulse" />
-            </div>
-
-            <motion.div className="arch-grid" variants={stagger}>
-              {/* Service 1: Agent Orchestrator (Blue/Cyan) */}
-              <motion.div className="service-card service-card--cyan" variants={fadeUp}>
-                <div className="service-card__left">
-                  <OrbitalIcon 
-                    theme="cyan" 
-                    size="large"
-                    icon={<Bot size={26} strokeWidth={2.2} />}
-                    accentIcon={<Zap size={14} strokeWidth={2.5} />}
-                  />
-                </div>
-                <div className="service-card__right">
-                  <div className="service-card__meta">
-                    <span className="service-tag service-tag--cyan">Decision Layer</span>
-                    <span className="service-status">
-                      <span className="service-status__dot service-status__dot--cyan" />
-                      Active Dispatcher
-                    </span>
-                  </div>
-                  <h4 className="service-card__name">Agent Orchestrator</h4>
-                  <p className="service-card__role">AI decision-making layer</p>
-                  <p className="service-card__desc">
-                    Evaluates user intent, plans task execution steps, coordinates multi-source scrapers, and formats comparative intelligence.
-                  </p>
-                </div>
-              </motion.div>
-
-              {/* Service 2: Price Comparison (Emerald/Teal) */}
-              <motion.div className="service-card service-card--emerald" variants={fadeUp}>
-                <div className="service-card__left">
-                  <OrbitalIcon 
-                    theme="emerald" 
-                    size="large"
-                    icon={<Search size={24} strokeWidth={2.2} />}
-                    accentIcon={<IndianRupee size={13} strokeWidth={2.6} />}
-                  />
-                </div>
-                <div className="service-card__right">
-                  <div className="service-card__meta">
-                    <span className="service-tag service-tag--emerald">Scraper Cluster</span>
-                    <span className="service-status">
-                      <span className="service-status__dot service-status__dot--emerald" />
-                      Concurrent Crawl
-                    </span>
-                  </div>
-                  <h4 className="service-card__name">Price Comparison</h4>
-                  <p className="service-card__role">Multi-platform price search</p>
-                  <p className="service-card__desc">
-                    Executes parallel targeted searches across Amazon, Flipkart &amp; Myntra, normalizing variants, currency, and availability.
-                  </p>
-                </div>
-              </motion.div>
-
-              {/* Service 3: Authenticity Service (Purple/Violet) */}
-              <motion.div className="service-card service-card--purple" variants={fadeUp}>
-                <div className="service-card__left">
-                  <OrbitalIcon 
-                    theme="purple" 
-                    size="large"
-                    icon={<ShieldCheck size={26} strokeWidth={2.2} />}
-                    accentIcon={<Lock size={13} strokeWidth={2.5} />}
-                  />
-                </div>
-                <div className="service-card__right">
-                  <div className="service-card__meta">
-                    <span className="service-tag service-tag--purple">Trust Pipeline</span>
-                    <span className="service-status">
-                      <span className="service-status__dot service-status__dot--purple" />
-                      NLP Verification
-                    </span>
-                  </div>
-                  <h4 className="service-card__name">Authenticity Service</h4>
-                  <p className="service-card__role">Trust analysis pipeline</p>
-                  <p className="service-card__desc">
-                    Processes customer reviews using sentiment classification, repetitive pattern detection, and mathematical trust scoring.
-                  </p>
-                </div>
-              </motion.div>
-            </motion.div>
-          </div>
         </div>
       </section>
     </motion.div>

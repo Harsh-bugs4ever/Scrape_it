@@ -1,7 +1,7 @@
-import { createLogger } from '@deallens/shared-utils';
-import { safeValidate, z } from '@deallens/shared-utils';
-import { ScraperStatus } from '@deallens/shared-types';
-import type { ValidationResult } from '@deallens/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
+import { safeValidate, z } from '@scrapeit/shared-utils';
+import { ScraperStatus } from '@scrapeit/shared-types';
+import type { ValidationResult } from '@scrapeit/shared-types';
 
 const logger = createLogger('scraper-health');
 

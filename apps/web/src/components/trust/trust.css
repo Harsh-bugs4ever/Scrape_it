@@ -1,24 +1,22 @@
 /* ── Trust score — hero of the analysis page ─────────────── */
-.card.score-hero {
+.score-hero {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: var(--space-10);
   padding: var(--space-8);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
 }
-.card.score-hero::before {
+.score-hero::before {
   content: '';
   position: absolute;
   top: 50%;
   left: 0;
-  width: 380px;
-  height: 380px;
-  transform: translate(-35%, -50%);
+  width: 340px;
+  height: 340px;
+  transform: translate(-30%, -50%);
   pointer-events: none;
-  background: radial-gradient(circle, var(--score-glow) 0%, transparent 66%);
+  background: radial-gradient(circle, var(--score-glow) 0%, transparent 68%);
 }
 
 .score-ring {
@@ -46,10 +44,19 @@
   line-height: 1;
   color: var(--score-tone);
 }
-.score-ring__max { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+.score-ring__max {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
 
-.score-hero__body { position: relative; display: flex; flex-direction: column; gap: var(--space-3); }
-.score-hero__verdict { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; }
+.score-hero__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.score-hero__verdict { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.028em; }
 .score-hero__desc { color: var(--text-secondary); font-size: 0.9375rem; max-width: 52ch; }
 
 @media (max-width: 720px) {
@@ -61,31 +68,56 @@
     padding: var(--space-6);
   }
   .score-hero__body { align-items: center; }
+  .score-ring { width: 148px; height: 148px; }
+  .score-ring__value { font-size: 2.5rem; }
 }
 
-/* ── Signal lists ────────────────────────────────────────── */
+/* ── Signals ─────────────────────────────────────────────── */
 .signals-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-4);
+  align-items: stretch;
 }
-.signal-card { display: flex; flex-direction: column; gap: var(--space-4); }
+.signal-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  height: 100%;
+}
 .signal-card__head { display: flex; align-items: center; gap: var(--space-2); }
-.signal-card__list { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
-.signal-item {
+.signal-card__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Pills repeat, so they use the flat material — no per-row blur. */
+.signal-pill {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  font-size: 0.875rem;
-  line-height: 1.55;
+  padding: 8px 14px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-specular);
+  font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--text-secondary);
 }
-.signal-item__icon { flex: 0 0 auto; margin-top: 3px; color: var(--signal-tone); }
+.signal-pill__icon { flex: 0 0 auto; margin-top: 3px; color: var(--signal-tone); }
+
+@media (max-width: 480px) {
+  .signal-pill { border-radius: var(--radius-md); }
+}
 
 /* ── Breakdown ───────────────────────────────────────────── */
 .breakdown-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: var(--space-6);
 }
 .stat-row {

@@ -1,5 +1,5 @@
-import { RepetitionSummary } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { RepetitionSummary } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('repetition-detector');
 

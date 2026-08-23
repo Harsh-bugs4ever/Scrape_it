@@ -31,7 +31,7 @@
 }
 .docs-toc__link:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.50);
 }
 .docs-toc__link--active { color: var(--primary); background: var(--primary-soft); }
 
@@ -59,7 +59,7 @@
   position: relative;
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--bg-subtle);
+  background: rgba(15, 23, 42, 0.06);
   border: 1px solid var(--border);
   overflow-x: auto;
 }

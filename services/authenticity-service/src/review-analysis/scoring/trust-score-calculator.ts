@@ -1,5 +1,5 @@
-import { TrustStatus, SentimentSummary, RepetitionSummary } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { TrustStatus, SentimentSummary, RepetitionSummary } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('trust-score-calculator');
 

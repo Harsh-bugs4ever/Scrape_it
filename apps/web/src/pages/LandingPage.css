@@ -2,7 +2,7 @@
 .landing {
   position: relative;
   padding-bottom: 100px;
-  background: #000000;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -56,7 +56,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--primary);
-  background: rgba(8, 51, 68, 0.45);
+  background: rgba(255, 255, 255, 0.66);
   border: 1px solid rgba(0, 207, 255, 0.28);
   backdrop-filter: blur(8px);
   margin-bottom: 18px;
@@ -64,7 +64,7 @@
 
 .section-badge--purple {
   color: var(--secondary-hover);
-  background: rgba(59, 24, 114, 0.4);
+  background: rgba(255, 255, 255, 0.66);
   border-color: rgba(169, 155, 255, 0.28);
 }
 
@@ -121,10 +121,12 @@
   display: flex;
   flex-direction: column;
   padding: 32px 28px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-subtle) 100%);
+  background: var(--glass-2-bg);
+  -webkit-backdrop-filter: var(--glass-2-blur);
+  backdrop-filter: var(--glass-2-blur);
+  box-shadow: var(--glass-specular), var(--glass-lift);
   border-radius: var(--radius-xl);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.70);
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), 
@@ -237,12 +239,12 @@
 }
 
 .premium-card--cyan .card-ambient-aura {
-  background: radial-gradient(circle at 30% 0%, var(--primary) 0%, transparent 70%);
+  background: radial-gradient(circle at 30% 0%, var(--accent-bright) 0%, transparent 70%);
 }
 
 .premium-card--cyan .card-pill--cyan {
   color: var(--primary);
-  background: rgba(8, 51, 68, 0.5);
+  background: rgba(255, 255, 255, 0.66);
   border: 1px solid rgba(0, 207, 255, 0.3);
 }
 
@@ -281,7 +283,7 @@
 
 .premium-card--emerald .card-pill--emerald {
   color: var(--accent);
-  background: rgba(6, 78, 59, 0.5);
+  background: rgba(255, 255, 255, 0.66);
   border: 1px solid rgba(34, 211, 154, 0.3);
 }
 
@@ -320,7 +322,7 @@
 
 .premium-card--purple .card-pill--purple {
   color: var(--secondary-hover);
-  background: rgba(76, 29, 149, 0.5);
+  background: rgba(255, 255, 255, 0.66);
   border: 1px solid rgba(169, 155, 255, 0.3);
 }
 
@@ -420,9 +422,12 @@
   align-items: flex-start;
   gap: 20px;
   padding: 28px 24px;
-  background: linear-gradient(180deg, var(--surface) 0%, var(--bg-subtle) 100%);
+  background: var(--glass-2-bg);
+  -webkit-backdrop-filter: var(--glass-2-blur);
+  backdrop-filter: var(--glass-2-blur);
+  box-shadow: var(--glass-specular), var(--glass-lift);
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.70);
   backdrop-filter: blur(16px);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), 
               border-color 0.3s ease, 
@@ -459,7 +464,7 @@
 
 .service-tag--cyan {
   color: var(--primary);
-  background: rgba(8, 51, 68, 0.45);
+  background: rgba(255, 255, 255, 0.66);
   border: 1px solid rgba(0, 207, 255, 0.3);
 }
 

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { createApp } from './app';
 import { config } from './config';
-import { createLogger } from '@deallens/shared-utils';
+import { createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('authenticity-service');
 

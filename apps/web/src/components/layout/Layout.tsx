@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
+import { LiquidGlassDefs } from '../ui/LiquidGlassCard';
 import Header from './Header';
 import Footer from './Footer';
 
@@ -44,6 +45,8 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <>
+      {/* Owns the shared #glass-blur filter id for every card on the page. */}
+      <LiquidGlassDefs />
       <a className="skip-link" href="#main">
         Skip to content
       </a>

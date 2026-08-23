@@ -1,11 +1,11 @@
-# DealLens 🔍⚡
+# ScrapeIT 🔍⚡
 
 > **AI-Powered Product Intelligence Platform**  
 > Built for the **Bright Data "Into the Scrape-Verse" / Web-Slinger Track** Hackathon.
 
-DealLens is a modern, microservice-based e-commerce intelligence system designed to solve two core consumer problems:
+ScrapeIT is a modern, microservice-based e-commerce intelligence system designed to solve two core consumer problems:
 
-1. 🏷️ **Product Price Comparison:** Automatically searches **Amazon**, **Flipkart**, and **Myntra** with zero manual URL pasting, normalizes product names using AI, and surfaces the best economical price.
+1. 🏷️ **Product Price Comparison:** Automatically searches **Amazon** and **Flipkart** with zero manual URL pasting, normalizes product names using AI, and surfaces the best economical price.
 2. 🛡️ **Seller & Product Trust Analysis:** Deterministically calculates a 0–100 credibility score using review sentiment classification and fake/duplicate review pattern detection.
 
 ---
@@ -60,7 +60,6 @@ DealLens is a modern, microservice-based e-commerce intelligence system designed
         ├─────────────────────────────┤                 ├─────────────────────────────┤
         │ • Amazon Adapter            │                 │ • Review Sentiment Pipeline │
         │ • Flipkart Adapter          │                 │ • Jaccard NLP Repetition    │
-        │ • Myntra Adapter            │                 │ • 0–100 Deterministic Score │
         │ • LLM Product Normalization │                 │ • Cautious Trust Status     │
         │ • Scraper Self-Healing      │                 │ • Evidence Summary          │
         └──────────────┬──────────────┘                 └──────────────┬──────────────┘
@@ -81,7 +80,7 @@ DealLens is a modern, microservice-based e-commerce intelligence system designed
 ### 1. Zero-URL Product Comparison
 - **Input:** User simply enters a product query (e.g. `"iPhone 17 Pro 256GB"`).
 - **Normalization:** AI extracts canonical brand, model, storage, and color attributes.
-- **Scraping:** Bright Data triggers parallel scraping across **Amazon**, **Flipkart**, and **Myntra**.
+- **Scraping:** Bright Data triggers parallel scraping across **Amazon** and **Flipkart**.
 - **Product Matching:** AI matching layer confirms identical physical SKUs across platforms with varying title formats.
 - **Price Evaluation:** Compares base product prices directly and highlights the most economical platform.
 
@@ -114,7 +113,7 @@ $$\text{Trust Score} = (\text{Positive Sentiment Ratio} \times 60) + ((1 - \text
 
 ## 🌐 Bright Data Integration
 
-DealLens integrates Bright Data's scraping ecosystem through a unified `BrightDataProvider` abstraction:
+ScrapeIT integrates Bright Data's scraping ecosystem through a unified `BrightDataProvider` abstraction:
 
 - **Scraper Studio (Web Scraper IDE):** Asynchronous custom scraping via `/dca/trigger` and `/dca/dataset`.
 - **Datasets API:** Pre-built e-commerce scrapers via `/datasets/v3/trigger`.
@@ -126,7 +125,7 @@ DealLens integrates Bright Data's scraping ecosystem through a unified `BrightDa
 ## 📂 Project Structure
 
 ```
-deallens/
+scrapeit/
 ├── apps/
 │   └── web/                               # React 18 + Vite + TypeScript Frontend
 │       ├── src/
@@ -135,7 +134,7 @@ deallens/
 │       │   └── services/                  # API client layer
 ├── services/
 │   ├── price-comparison-service/          # Price comparison microservice (:3002)
-│   │   ├── src/platform-adapters/         # Amazon, Flipkart, Myntra connectors
+│   │   ├── src/platform-adapters/         # Amazon, Flipkart connectors
 │   │   ├── src/bright-data/               # Scraper provider & health monitor
 │   │   └── src/services/                  # Normalization & matching logic
 │   ├── authenticity-service/              # Seller credibility microservice (:3003)
@@ -172,7 +171,7 @@ cp .env.example .env
 
 Open `.env` and fill in your keys:
 ```env
-MONGODB_URI=mongodb://localhost:27017/deallens
+MONGODB_URI=mongodb://localhost:27017/scrapeit
 GROQ_API_KEY=gsk_your_groq_api_key
 GROQ_MODEL=llama-3.3-70b-versatile
 BRIGHT_DATA_API_TOKEN=your_bright_data_api_token
@@ -180,7 +179,6 @@ BRIGHT_DATA_API_TOKEN=your_bright_data_api_token
 # Platform Collector IDs (From Bright Data Scraper Studio)
 BRIGHT_DATA_AMAZON_COLLECTOR_ID=c_your_amazon_collector
 BRIGHT_DATA_FLIPKART_COLLECTOR_ID=c_your_flipkart_collector
-BRIGHT_DATA_MYNTRA_COLLECTOR_ID=c_your_myntra_collector
 ```
 
 ### 3. Install & Build

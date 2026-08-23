@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { AgentIntent } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { AgentIntent } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 import { classifyIntent } from './intent-classifier';
 import { executePriceComparison } from '../workflows/comparison-workflow';
 import { executeTrustAnalysis } from '../workflows/trust-workflow';

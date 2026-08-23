@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import './Header.css';
@@ -12,9 +13,20 @@ const NAV_ITEMS = [
 export default function Header() {
   const location = useLocation();
 
+  /* The bar starts invisible over the hero and materializes as glass on
+     scroll. Lenis drives native scroll, so a passive scroll listener sees
+     it without needing a Lenis subscription. */
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <motion.header
-      className="header"
+      className={`header${scrolled ? ' header--scrolled' : ''}`}
       initial={{ y: -16, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}

@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { comparisonRoutes } from './routes/comparison.routes';
 import { scraperRoutes } from './routes/scraper.routes';
-import { createErrorHandler, createLogger } from '@deallens/shared-utils';
+import { createErrorHandler, createLogger } from '@scrapeit/shared-utils';
 
 const logger = createLogger('price-comparison-service');
 

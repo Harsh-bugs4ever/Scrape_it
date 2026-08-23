@@ -1,14 +1,26 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { PackageSearch } from 'lucide-react';
 import {
   BestOfferCard,
   PlatformResultCard,
+  ResultsSkeleton,
   type BestOffer,
   type PlatformResult,
 } from '../components/compare/ResultCards';
-import { EmptyState, fadeUp, PageHeader, PageShell, Stat, stagger } from '../components/ui/kit';
-import { formatPrice } from '../lib/platforms';
+import {
+  describeError,
+  EmptyState,
+  ErrorState,
+  fadeUp,
+  PageHeader,
+  PageShell,
+  Stat,
+  stagger,
+} from '../components/ui/kit';
+import { getComparison } from '../services/api';
+import { formatPrice, isInternational } from '../lib/platforms';
 
 interface ComparisonData {
   comparisonId: string;
@@ -21,13 +33,56 @@ interface ComparisonData {
 }
 
 export default function CompareResultsPage() {
+  const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const data = location.state?.result as ComparisonData | undefined;
+
+  const fromState = location.state?.result as ComparisonData | undefined;
+
+  /* Results used to die on refresh — the page read location.state only, so a
+     reload or a link opened in a new tab showed "no data". The id is right
+     there in the URL, so fall back to fetching it. */
+  const { data, isLoading, error, refetch } = useQuery<ComparisonData>({
+    queryKey: ['comparison', id],
+    queryFn: () => getComparison(id!),
+    enabled: Boolean(id) && !fromState,
+    initialData: fromState,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (isLoading) {
+    return (
+      <PageShell>
+        <div className="stack-8">
+          <PageHeader backTo="/compare" backLabel="New search" title="Loading comparison…" />
+          <ResultsSkeleton />
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (error) {
+    const { message, detail } = describeError(error);
+    return (
+      <PageShell>
+        <ErrorState
+          title="Could not load this comparison"
+          description={message}
+          detail={detail}
+          onRetry={() => refetch()}
+          secondaryAction={
+            <button type="button" className="btn btn-secondary" onClick={() => navigate('/compare')}>
+              New search
+            </button>
+          }
+        />
+      </PageShell>
+    );
+  }
 
   if (!data) {
     return (
-      <PageShell narrow>
+      <PageShell>
         <EmptyState
           icon={<PackageSearch size={22} />}
           title="No comparison to show"
@@ -43,10 +98,18 @@ export default function CompareResultsPage() {
   }
 
   const found = data.platformResults.filter((r) => r.status === 'found' && r.product);
-  const prices = found.map((r) => r.product!.price);
-  const highest = prices.length > 1 ? Math.max(...prices) : undefined;
+
+  /* Home-market and international results are kept apart on purpose: prices
+     are never currency-converted, so a delta or a "cheapest" claim is only
+     meaningful inside a single currency. */
+  const homeResults = data.platformResults.filter((r) => !isInternational(r.platform));
+  const intlResults = data.platformResults.filter((r) => isInternational(r.platform));
+
+  const homePrices = homeResults.filter((r) => r.product).map((r) => r.product!.price);
+  const lowest = homePrices.length ? Math.min(...homePrices) : undefined;
+  const highest = homePrices.length > 1 ? Math.max(...homePrices) : undefined;
   const savings = data.bestOffer && highest ? highest - data.bestOffer.product.price : undefined;
-  const currency = data.bestOffer?.product.currency ?? found[0]?.product?.currency ?? 'INR';
+  const currency = data.bestOffer?.product.currency ?? 'INR';
 
   return (
     <PageShell>
@@ -61,28 +124,54 @@ export default function CompareResultsPage() {
         {data.bestOffer && <BestOfferCard offer={data.bestOffer} savings={savings} />}
 
         <motion.div className="summary-strip" variants={fadeUp}>
-          <Stat label="Platforms checked" value={data.platformResults.length} />
+          <Stat label="Countries checked" value={data.platformResults.length} />
           <Stat label="Matches found" value={found.length} />
           <Stat
-            label="Price spread"
-            value={prices.length > 1 ? formatPrice(highest! - Math.min(...prices), currency) : '—'}
+            label="India price spread"
+            value={highest && lowest ? formatPrice(highest - lowest, currency) : '—'}
           />
         </motion.div>
 
-        <section className="stack-4">
-          <motion.h2 className="caption" variants={fadeUp}>
-            All platform results
-          </motion.h2>
-          <motion.div className="platform-grid" variants={stagger}>
-            {data.platformResults.map((result) => (
-              <PlatformResultCard
-                key={result.platform}
-                result={result}
-                isBest={data.bestOffer?.platform === result.platform}
-              />
-            ))}
-          </motion.div>
-        </section>
+        {homeResults.length > 0 && (
+          <section className="stack-4">
+            <motion.h2 className="caption" variants={fadeUp}>
+              India
+            </motion.h2>
+            <motion.div className="platform-grid" variants={stagger}>
+              {homeResults.map((result) => {
+                const isBest = data.bestOffer?.platform === result.platform;
+                const delta =
+                  !isBest && result.product && lowest ? result.product.price - lowest : undefined;
+                return (
+                  <PlatformResultCard
+                    key={result.platform}
+                    result={result}
+                    isBest={isBest}
+                    delta={delta}
+                  />
+                );
+              })}
+            </motion.div>
+          </section>
+        )}
+
+        {intlResults.length > 0 && (
+          <section className="stack-4">
+            <motion.div className="stack-2" variants={fadeUp}>
+              <h2 className="caption">International storefronts</h2>
+              <p className="text-xs text-dim">
+                Scraped live through a residential exit node in each country. Shown in local
+                currency and deliberately not converted — no exchange rate is applied, so these
+                are never ranked against the Indian price.
+              </p>
+            </motion.div>
+            <motion.div className="platform-grid" variants={stagger}>
+              {intlResults.map((result) => (
+                <PlatformResultCard key={result.platform} result={result} isBest={false} />
+              ))}
+            </motion.div>
+          </section>
+        )}
       </div>
     </PageShell>
   );

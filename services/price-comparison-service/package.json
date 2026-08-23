@@ -1,5 +1,5 @@
 {
-  "name": "@deallens/price-comparison-service",
+  "name": "@scrapeit/price-comparison-service",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -8,8 +8,8 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@deallens/shared-types": "*",
-    "@deallens/shared-utils": "*",
+    "@scrapeit/shared-types": "*",
+    "@scrapeit/shared-utils": "*",
     "cors": "^2.8.5",
     "dotenv": "^16.4.0",
     "express": "^4.19.0",

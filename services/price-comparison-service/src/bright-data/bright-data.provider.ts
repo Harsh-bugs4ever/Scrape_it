@@ -1,4 +1,4 @@
-import { createLogger, ScraperError } from '@deallens/shared-utils';
+import { createLogger, ScraperError } from '@scrapeit/shared-utils';
 
 const logger = createLogger('bright-data-provider');
 
@@ -27,13 +27,57 @@ export class BrightDataProvider {
   }
 
   /**
+   * Fetch a page through the Web Unlocker zone.
+   *
+   * This is the live scrape path. Unlike the Datasets API (which requires the
+   * Scraper/Datasets product to be enabled on the account), Web Unlocker works
+   * off a zone and returns the fully rendered HTML — proxy rotation, CAPTCHA
+   * solving and bot-detection bypass all handled upstream.
+   *
+   * Some sites are gated behind Bright Data's KYC policy for residential
+   * access and will come back as a short plain-text refusal rather than an
+   * HTTP error, so the refusal is detected explicitly here.
+   */
+  async fetchPage(url: string, zone: string, country?: string): Promise<string> {
+    logger.info('Web Unlocker fetch', { url, zone, country });
+
+    const response = await fetch(`${this.baseUrl}/request`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.apiToken}`,
+        'Content-Type': 'application/json',
+      },
+      // `country` routes the request through an exit node in that country,
+      // which is what makes each Amazon marketplace return local pricing.
+      body: JSON.stringify({ zone, url, format: 'raw', ...(country ? { country } : {}) }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new ScraperError('bright-data', `Unlocker fetch failed: ${response.status} ${errorText}`);
+    }
+
+    const body = await response.text();
+
+    // A refusal arrives as a 200 with a tiny body — treat it as an error.
+    if (body.length < 2000 && /Failed \(|KYC|not available for immediate residential/i.test(body)) {
+      throw new ScraperError('bright-data', `Site blocked by access policy: ${body.slice(0, 180)}`);
+    }
+
+    return body;
+  }
+
+  /**
    * Trigger a data collection using a dataset ID (pre-built scrapers).
    */
   async triggerByDataset(
     datasetId: string,
-    inputs: Array<{ url?: string; keyword?: string }>,
+    inputs: Array<Record<string, unknown>>,
   ): Promise<string> {
-    const url = `${this.baseUrl}/datasets/v3/trigger?dataset_id=${datasetId}&format=json&type=discover_new&discover_by=keyword`;
+    // Marketplace search datasets take their input array directly. The old
+    // type=discover_new&discover_by=keyword params belong to Scraper Studio
+    // collectors and cause these datasets to reject the trigger.
+    const url = `${this.baseUrl}/datasets/v3/trigger?dataset_id=${datasetId}&format=json`;
 
     logger.info('Triggering Bright Data dataset collection', { datasetId, inputCount: inputs.length });
 

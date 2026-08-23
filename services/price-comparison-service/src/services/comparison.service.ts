@@ -1,12 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Platform, Product, PlatformResult, BestOffer } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { Platform, Product, PlatformResult, BestOffer } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 import { BrightDataProvider } from '../bright-data/bright-data.provider';
 import { validateScrapedOutput, recordScraperExecution } from '../bright-data/scraper-health';
 import { PlatformAdapter } from '../platform-adapters/shared/base-adapter';
-import { AmazonAdapter } from '../platform-adapters/amazon/amazon.adapter';
+import { AmazonAdapter, AMAZON_MARKETPLACES } from '../platform-adapters/amazon/amazon.adapter';
 import { FlipkartAdapter } from '../platform-adapters/flipkart/flipkart.adapter';
-import { MyntraAdapter } from '../platform-adapters/myntra/myntra.adapter';
 import { normalizeProductQuery, matchProducts } from './product-matching.service';
 import { ComparisonModel } from '../models/comparison.model';
 import { config } from '../config';
@@ -14,9 +13,12 @@ import { config } from '../config';
 const logger = createLogger('comparison-service');
 
 const adapters = new Map<Platform, PlatformAdapter>([
-  [Platform.AMAZON, new AmazonAdapter()],
+  ...AMAZON_MARKETPLACES.map(
+    (m) => [m.platform, new AmazonAdapter(m)] as [Platform, PlatformAdapter],
+  ),
+  // Flipkart is ready but gated behind Bright Data KYC verification; add
+  // Platform.FLIPKART to the default list below once that clears.
   [Platform.FLIPKART, new FlipkartAdapter()],
-  [Platform.MYNTRA, new MyntraAdapter()],
 ]);
 
 const brightData = new BrightDataProvider(config.brightData.apiToken);
@@ -40,7 +42,7 @@ export interface ComparisonResult {
  */
 export async function searchAndCompare(
   query: string,
-  platforms: Platform[] = [Platform.AMAZON, Platform.FLIPKART, Platform.MYNTRA],
+  platforms: Platform[] = AMAZON_MARKETPLACES.map((m) => m.platform),
 ): Promise<ComparisonResult> {
   const comparisonId = uuidv4();
   logger.info('Starting price comparison', { comparisonId, query, platforms });
@@ -132,12 +134,54 @@ async function searchPlatform(platform: Platform, query: string): Promise<Platfo
   const collectorId = adapter.getCollectorId();
   const datasetId = adapter.getDatasetId();
 
+  /* Live scrape path.
+   *
+   * Web Unlocker is preferred over the Datasets API: it only needs a zone,
+   * whereas Datasets requires the Scraper product to be enabled on the
+   * account. The unlocker returns rendered HTML which the adapter parses.
+   *
+   * Sites gated behind Bright Data's KYC policy throw here with a clear
+   * message, which surfaces to the UI as a designed error rather than an
+   * empty result. */
+  const unlockerZone = config.brightData.unlockerZone;
+  if (unlockerZone) {
+    try {
+      const searchUrl = adapter.buildSearchUrl(query);
+      const html = await brightData.fetchPage(searchUrl, unlockerZone, adapter.getCountry());
+      const products = adapter.parseSearchHtml(html);
+
+      recordScraperExecution(platform, unlockerZone, products.length > 0, products.length === 0 ? ['No products parsed from search page'] : []);
+
+      if (products.length === 0) {
+        return {
+          platform,
+          product: null,
+          status: 'not_found',
+          scrapedAt: new Date(),
+        };
+      }
+
+      return buildPlatformResult(platform, products);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      logger.error(`Unlocker search failed: ${platform}`, { error: message });
+      recordScraperExecution(platform, unlockerZone, false, [message]);
+      return {
+        platform,
+        product: null,
+        status: 'error',
+        errorMessage: message,
+        scrapedAt: new Date(),
+      };
+    }
+  }
+
   if (!collectorId && !datasetId) {
     return {
       platform,
       product: null,
       status: 'error',
-      errorMessage: `No Bright Data collector or dataset ID configured for ${platform}`,
+      errorMessage: `No Bright Data zone, collector or dataset configured for ${platform}`,
       scrapedAt: new Date(),
     };
   }
@@ -264,6 +308,17 @@ async function matchAndFilterResults(
  * Determine the best offer from available platform results.
  * Simple logic: lowest price among available products.
  */
+/**
+ * Picks the cheapest offer **within a single currency**.
+ *
+ * Results now span several countries, so a naive global minimum would rank
+ * 299 USD below 29,990 INR. We do not hold a live FX rate and will not invent
+ * one, so the winner is chosen only among offers quoted in the home currency
+ * (INR). International results are still returned and displayed — they are
+ * just never declared "best" against a price in another currency.
+ */
+const HOME_CURRENCY = 'INR';
+
 function determineBestOffer(results: PlatformResult[]): BestOffer | null {
   const available = results.filter(
     (r) => r.status === 'found' && r.product && r.product.price > 0 && r.product.availability,
@@ -271,14 +326,21 @@ function determineBestOffer(results: PlatformResult[]): BestOffer | null {
 
   if (available.length === 0) return null;
 
-  const sorted = available.sort((a, b) => a.product!.price - b.product!.price);
+  const homeOffers = available.filter((r) => (r.product!.currency || HOME_CURRENCY) === HOME_CURRENCY);
+  if (homeOffers.length === 0) return null;
+
+  const sorted = homeOffers.sort((a, b) => a.product!.price - b.product!.price);
   const best = sorted[0];
 
-  return {
-    platform: best.platform,
-    product: best.product!,
-    reason: `Lowest product price among ${available.length} supported platform${available.length > 1 ? 's' : ''}.`,
-  };
+  const others = available.length - homeOffers.length;
+  const reason =
+    homeOffers.length > 1
+      ? `Lowest ${HOME_CURRENCY} price among ${homeOffers.length} sources.`
+      : others > 0
+        ? `Best ${HOME_CURRENCY} price. ${others} international listing${others > 1 ? 's are' : ' is'} shown separately — prices are not currency-converted.`
+        : `Only ${HOME_CURRENCY} listing found.`;
+
+  return { platform: best.platform, product: best.product!, reason };
 }
 
 /**

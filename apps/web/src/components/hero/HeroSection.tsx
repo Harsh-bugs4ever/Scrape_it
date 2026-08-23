@@ -141,8 +141,6 @@ export default function HeroSection() {
                     <span className="scrape-hero__logo-text">Amazon</span>
                     <span className="scrape-hero__logo-divider">·</span>
                     <span className="scrape-hero__logo-text">Flipkart</span>
-                    <span className="scrape-hero__logo-divider">·</span>
-                    <span className="scrape-hero__logo-text">Myntra</span>
                   </div>
                 </div>
               </motion.div>

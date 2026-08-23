@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { Platform, TrustAnalysis, Seller } from '@deallens/shared-types';
-import { createLogger } from '@deallens/shared-utils';
+import { Platform, TrustAnalysis, Seller } from '@scrapeit/shared-types';
+import { createLogger } from '@scrapeit/shared-utils';
 import { analyzeSentiment } from '../review-analysis/sentiment/sentiment-analyzer';
 import { detectRepetitiveReviews } from '../review-analysis/repetition/repetition-detector';
 import {
@@ -173,7 +173,6 @@ function generateDemoReviews(_context: string): string[] {
 function detectPlatform(url: string): Platform {
   if (url.includes('amazon')) return Platform.AMAZON;
   if (url.includes('flipkart')) return Platform.FLIPKART;
-  if (url.includes('myntra')) return Platform.MYNTRA;
   return Platform.AMAZON;
 }
 
