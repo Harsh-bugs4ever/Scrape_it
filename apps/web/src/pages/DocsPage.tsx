@@ -15,6 +15,7 @@ const SECTIONS = [
   { id: 'environment', label: 'Environment' },
   { id: 'api', label: 'API reference' },
   { id: 'trust-methodology', label: 'Trust methodology' },
+  { id: 'deployment', label: 'Deployment' },
   { id: 'design-system', label: 'Design system' },
 ];
 
@@ -338,6 +339,63 @@ export default function DocsPage() {
                 <Band range="50–74" label="Mixed trust signals" tone="var(--warning)" />
                 <Band range="25–49" label="Potentially suspicious" tone="var(--danger)" />
                 <Band range="0–24" label="Insufficient evidence" tone="var(--text-secondary)" />
+              </div>
+            </Section>
+
+            <Section
+              id="deployment"
+              title="Deployment"
+              lead="Frontend on Netlify, the three services on Render, database on MongoDB Atlas. Blueprints for both live in the repo."
+            >
+              <h3 className="docs-subhead">Backend — Render</h3>
+              <p className="text-sm text-muted">
+                <code className="inline">render.yaml</code> is a Blueprint: Render reads it and
+                creates all three services in one pass. Every build runs from the repository root,
+                because the services import the shared workspace packages and those must compile
+                first.
+              </p>
+              <CodeBlock
+                lines={[
+                  ['npm install && npm run build \\', false],
+                  ['  && npm run build -w services/<name>', false],
+                  ['', false],
+                  ['# start', true],
+                  ['node services/<name>/dist/server.js', false],
+                ]}
+              />
+              <p className="text-sm text-muted">
+                Secrets are marked <code className="inline">sync: false</code> and set per service in
+                the dashboard: <code className="inline">MONGODB_URI</code>,{' '}
+                <code className="inline">BRIGHT_DATA_API_TOKEN</code>,{' '}
+                <code className="inline">GROQ_API_KEY</code> and{' '}
+                <code className="inline">CORS_ORIGIN</code>. The orchestrator also needs the other
+                two services&apos; URLs, which only exist after the first deploy — set them and
+                redeploy it once.
+              </p>
+
+              <h3 className="docs-subhead">Frontend — Netlify</h3>
+              <p className="text-sm text-muted">
+                Base directory <code className="inline">apps/web</code>, build{' '}
+                <code className="inline">npm install &amp;&amp; npm run build</code>, publish{' '}
+                <code className="inline">dist</code>. The three{' '}
+                <code className="inline">VITE_*</code> service URLs are baked in at build time, not
+                read at runtime, so changing one needs a redeploy rather than a restart.
+              </p>
+
+              <h3 className="docs-subhead">Three things that bite</h3>
+              <div className="env-table">
+                <EnvRow
+                  name="SPA fallback"
+                  desc="netlify.toml rewrites /* to /index.html. Without it, refreshing /compare/:id returns 404 — there is no such file on disk, and the fetch-by-id fallback never gets a chance to run."
+                />
+                <EnvRow
+                  name="PORT"
+                  desc="Render injects PORT and health-checks that exact port. Service configs read PORT first, falling back to the per-service variable for local dev."
+                />
+                <EnvRow
+                  name="Cold starts"
+                  desc="Render free services sleep after ~15 minutes idle and take ~50s to wake. Warm each /health endpoint before a demo."
+                />
               </div>
             </Section>
 

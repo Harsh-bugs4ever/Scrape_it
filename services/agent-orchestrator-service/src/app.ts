@@ -8,7 +8,10 @@ const logger = createLogger('agent-orchestrator');
 export function createApp() {
   const app = express();
 
-  app.use(cors());
+  /* CORS_ORIGIN pins the browser origin in production (comma-separated for
+     multiple). Unset means allow all, which keeps local dev frictionless. */
+  const allowed = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean);
+  app.use(cors(allowed?.length ? { origin: allowed } : {}));
   app.use(express.json());
 
   app.get('/health', (_req, res) => {

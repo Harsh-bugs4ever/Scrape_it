@@ -1,7 +1,9 @@
 import { requireEnv, optionalEnv, envAsNumber } from '@scrapeit/shared-utils';
 
+// Hosts like Render inject PORT and health-check that exact port, so it
+// takes precedence over the per-service variable used in local dev.
 export const config = {
-  port: envAsNumber('ORCHESTRATOR_PORT', 3001),
+  port: envAsNumber('PORT', envAsNumber('ORCHESTRATOR_PORT', 3001)),
   llm: {
     apiKey: requireEnv('GROQ_API_KEY'),
     model: optionalEnv('GROQ_MODEL', 'openai/gpt-oss-120b'),

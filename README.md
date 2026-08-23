@@ -312,6 +312,99 @@ Visit **[http://localhost:5173](http://localhost:5173)** in your browser.
 
 ---
 
+## ☁️ Deployment
+
+Frontend on **Netlify**, the three services on **Render**, database on **MongoDB Atlas**.
+Config lives in [`render.yaml`](render.yaml) and [`apps/web/netlify.toml`](apps/web/netlify.toml).
+
+### 1. MongoDB Atlas (do this first)
+
+Render cannot reach a local MongoDB, so the services need a hosted one.
+
+1. Create a free **M0** cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas)
+2. **Database Access** → add a user, copy the password
+3. **Network Access** → allow `0.0.0.0/0` (Render's egress IPs are dynamic on the free plan)
+4. Copy the connection string:
+   `mongodb+srv://USER:PASS@cluster.xxxxx.mongodb.net/scrapeit`
+
+### 2. Backend → Render
+
+Render Dashboard → **New → Blueprint** → select this repo. `render.yaml` creates all three
+services in one pass.
+
+Then set the secrets marked `sync: false` on **each** service (Environment tab):
+
+| Variable | Which services | Value |
+| :--- | :--- | :--- |
+| `MONGODB_URI` | price, authenticity | Atlas connection string |
+| `BRIGHT_DATA_API_TOKEN` | price, authenticity | brightdata.com/cp/setting |
+| `GROQ_API_KEY` | all three | console.groq.com |
+| `CORS_ORIGIN` | all three | your Netlify URL (step 3) |
+| `PRICE_COMPARISON_URL` | orchestrator | the price service's Render URL |
+| `AUTHENTICITY_URL` | orchestrator | the authenticity service's Render URL |
+
+The last two only exist after the first deploy, so set them and redeploy the orchestrator once.
+
+**Why the build runs from the repo root.** The services import `@scrapeit/shared-types` and
+`@scrapeit/shared-utils` through npm workspaces, so the root install must run first and the shared
+packages must compile before the service does:
+
+```bash
+npm install && npm run build && npm run build -w services/<name>
+```
+
+**Free-plan cold starts.** Render spins free services down after ~15 minutes idle, and the next
+request waits ~50 seconds while it wakes. Before a demo, hit each `/health` endpoint once to warm
+them, or the first search will look broken.
+
+### 3. Frontend → Netlify
+
+Netlify → **Add new site → Import from Git**, then:
+
+| Setting | Value |
+| :--- | :--- |
+| Base directory | `apps/web` |
+| Build command | `npm install && npm run build` |
+| Publish directory | `apps/web/dist` |
+
+Set three environment variables to the Render URLs from step 2:
+
+```
+VITE_ORCHESTRATOR_URL   = https://scrapeit-orchestrator.onrender.com
+VITE_PRICE_SERVICE_URL  = https://scrapeit-price.onrender.com
+VITE_AUTH_SERVICE_URL   = https://scrapeit-authenticity.onrender.com
+```
+
+> These are baked in at **build** time, not read at runtime — changing them requires a redeploy,
+> not just a restart.
+
+Finally, put the Netlify URL into `CORS_ORIGIN` on all three Render services and redeploy them.
+
+### 4. Verify
+
+```bash
+curl https://scrapeit-price.onrender.com/health          # {"status":"ok",...}
+curl -X POST https://scrapeit-price.onrender.com/api/comparison/search \
+  -H "Content-Type: application/json" \
+  -d '{ "query": "Sony WH-1000XM5", "country": "us" }'
+```
+
+Then open the site, run a search, and **hard-refresh the results page** — that exercises the
+fetch-by-id fallback and the SPA redirect together.
+
+### Things that bite
+
+- **SPA fallback.** `netlify.toml` rewrites `/*` → `/index.html`. Without it, refreshing
+  `/compare/:id` returns 404 — there is no such file on disk.
+- **PORT.** Render injects `PORT` and health-checks that exact port. The service configs read
+  `PORT` first and fall back to the per-service variable for local dev.
+- **CORS.** Unset `CORS_ORIGIN` allows every origin. Set it in production, and include the exact
+  scheme and host with no trailing slash.
+- **Scrape duration.** A multi-retailer search can take 30–60 seconds. Render's free tier has no
+  request timeout short enough to break this, but a proxy in front of it might.
+
+---
+
 ## 🔌 Extending Platforms
 
 Adding a 4th e-commerce platform (e.g. eBay, Meesho) requires just 3 steps:

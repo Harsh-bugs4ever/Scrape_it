@@ -1,0 +1,108 @@
+# ============================================================
+# Render Blueprint — the three ScrapeIT backend services.
+#
+# Deploy: Render Dashboard → New → Blueprint → pick this repo.
+# Render reads this file and creates all three services at once.
+#
+# Every build runs from the REPO ROOT, not the service directory:
+# the services import @scrapeit/shared-types and @scrapeit/shared-utils
+# through npm workspaces, so the root install must happen first and
+# the shared packages must be compiled before the service is.
+# ============================================================
+
+services:
+  # ── Agent Orchestrator ─────────────────────────────────────
+  - type: web
+    name: scrapeit-orchestrator
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build && npm run build -w services/agent-orchestrator-service
+    startCommand: node services/agent-orchestrator-service/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.0
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Set in the dashboard — never commit these.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      # Comma-separated browser origins allowed to call this service.
+      - key: CORS_ORIGIN
+        sync: false
+      # Internal service URLs — paste the other two Render URLs after
+      # the first deploy, then redeploy this one.
+      - key: PRICE_COMPARISON_URL
+        sync: false
+      - key: AUTHENTICITY_URL
+        sync: false
+
+  # ── Price Comparison ───────────────────────────────────────
+  - type: web
+    name: scrapeit-price
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build && npm run build -w services/price-comparison-service
+    startCommand: node services/price-comparison-service/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.0
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false
+      - key: BRIGHT_DATA_API_TOKEN
+        sync: false
+      - key: BRIGHT_DATA_UNLOCKER_ZONE
+        value: mcp_unlocker
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: CORS_ORIGIN
+        sync: false
+
+  # ── Authenticity ───────────────────────────────────────────
+  - type: web
+    name: scrapeit-authenticity
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build && npm run build -w services/authenticity-service
+    startCommand: node services/authenticity-service/dist/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.0
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false
+      - key: BRIGHT_DATA_API_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: CORS_ORIGIN
+        sync: false
